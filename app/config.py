@@ -1,0 +1,76 @@
+import os
+from datetime import timedelta
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# لازم يتحمّل .env قبل تعريف Config — قيم الكلاس بتنقرأ لحظة الاستيراد
+load_dotenv(BASE_DIR / '.env')
+
+
+def _bool(name, default=False):
+    return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _database_url():
+    url = os.environ.get('DATABASE_URL', '').strip()
+    if not url:
+        return f"sqlite:///{BASE_DIR / 'instance' / 'exchange_accounting.db'}"
+    # Render وHeroku بيعطوا postgres:// — SQLAlchemy 2 بيطلب postgresql://
+    # والمشروع بيستخدم psycopg 3
+    for prefix in ('postgres://', 'postgresql://'):
+        if url.startswith(prefix):
+            url = 'postgresql+psycopg://' + url[len(prefix):]
+    return url
+
+
+class Config:
+    DEBUG = _bool('FLASK_DEBUG', False)
+    SECRET_KEY = os.environ.get('SECRET_KEY', '')
+
+    SQLALCHEMY_DATABASE_URI = _database_url()
+    SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True}
+
+    # الكوكيز
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_SECURE = _bool('SESSION_COOKIE_SECURE', False)
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = 'Lax'
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    REMEMBER_COOKIE_DURATION = timedelta(days=int(os.environ.get('REMEMBER_DAYS', 14)))
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=12)
+
+    # CSRF (Flask-WTF) — التوكن صالح طول الجلسة
+    WTF_CSRF_TIME_LIMIT = None
+    WTF_CSRF_HEADERS = ['X-CSRFToken', 'X-CSRF-Token']
+
+    OFFICE_NAME = os.environ.get('OFFICE_NAME', 'مكتب الصرافة')
+    APP_TIMEZONE = os.environ.get('APP_TIMEZONE', 'Africa/Tripoli')
+    LOCAL_CURRENCY = 'LYD'
+    BASE_CURRENCY = 'USD'
+    # رمز الدولة لتحويل أرقام الهواتف المحلية (09x...) لصيغة واتساب الدولية
+    PHONE_COUNTRY_CODE = os.environ.get('PHONE_COUNTRY_CODE', '218')
+
+    # روابط مشاركة الكشوف والإيصالات عبر واتساب
+    SHARE_LINK_HOURS = int(os.environ.get('SHARE_LINK_HOURS', 72))
+
+    # ─── الأمان ───────────────────────────────────────────────────────────
+    # الدومينات المسموحة (يمنع تزوير Host) — مثال: ALLOWED_HOSTS=exchange.example.com
+    TRUSTED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()] or None
+    LOGIN_MAX_ATTEMPTS = int(os.environ.get('LOGIN_MAX_ATTEMPTS', 5))      # لكل (IP + مستخدم)
+    LOGIN_MAX_PER_IP = int(os.environ.get('LOGIN_MAX_PER_IP', 20))         # لكل IP مهما كان المستخدم
+    LOGIN_LOCK_SECONDS = int(os.environ.get('LOGIN_LOCK_SECONDS', 900))
+
+    LIVE_RATES_URL = 'https://open.er-api.com/v6/latest/USD'
+    PAGE_SIZE = 50
+
+
+class TestConfig(Config):
+    TESTING = True
+    SECRET_KEY = 'test-secret'
+    SQLALCHEMY_DATABASE_URI = os.environ.get('TEST_DATABASE_URL', 'sqlite://').replace(
+        'postgresql://', 'postgresql+psycopg://')
+    WTF_CSRF_ENABLED = False

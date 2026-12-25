@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% set ep = request.endpoint or '' %}
+{% macro nav(endpoint, label, ico, match=None) -%}
+<a href="{{ url_for(endpoint) }}" class="nav-item {{ 'active' if ep == endpoint or (match and ep.startswith(match)) }}">{{ icon(ico) }}{{ label }}</a>
+{%- endmacro %}
+
+{% block body %}
+<div class="min-h-screen lg:grid lg:grid-cols-[252px_1fr]">
+  {# ═══ القائمة الجانبية (كمبيوتر) ═══ #}
+  <aside class="sticky top-0 hidden h-screen flex-col border-e border-line bg-surface px-3.5 py-4 lg:flex">
+    <a href="{{ url_for('main.dashboard') }}" class="flex items-center gap-3 px-2 pb-5">
+      <span class="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-accent to-brass text-accent-ink">{{ icon('scale', '!h-[22px] !w-[22px]') }}</span>
+      <span class="min-w-0">
+        <span class="block text-[15px] font-bold" dir="ltr" style="text-align:right">Exchange-Accounting</span>
+        <span class="block truncate text-[11.5px] text-muted">{{ office_name }}</span>
+      </span>
+    </a>
+    <nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto">
+      {{ nav('main.dashboard', 'لوحة التحكم', 'dash') }}
+      <div class="nav-label">العمليات</div>
+      {{ nav('operations.exchange', 'صرافة (شراء / بيع)', 'exchange') }}
+      {{ nav('operations.cash', 'قبض وصرف', 'cash') }}
+      {{ nav('operations.transfers', 'بدل بين الخزائن', 'transfer') }}
+      {{ nav('operations.ref_search', 'بحث بالإشاري', 'search') }}
+      <div class="nav-label">الحسابات</div>
+      {{ nav('reports.clients', 'العملاء والكشوف', 'users', 'reports.') }}
+      {{ nav('settings.vaults', 'الخزائن', 'vault', 'settings.vault') }}
+      {{ nav('settings.currencies', 'العملات والأسعار', 'coin', 'settings.currenc') }}
+      {% if current_user.is_admin %}
+      <div class="nav-label">الإدارة</div>
+      {{ nav('settings.users', 'المستخدمون', 'users', 'settings.user') }}
+      {{ nav('audit_log.index', 'سجل العمليات', 'activity', 'audit_log.') }}
+      {% endif %}
+    </nav>
+    <div class="flex items-center gap-2.5 border-t border-line pt-3">
+      <span class="grid h-9 w-9 place-items-center rounded-full bg-brass/15 text-[13px] font-bold text-brass">{{ (current_user.full_name or current_user.username)[:1] }}</span>
+      <span class="min-w-0 flex-1">
+        <b class="block truncate text-[13px]">{{ current_user.full_name or current_user.username }}</b>
+        <span class="text-[11.5px] text-muted">{{ current_user.role_label }}</span>
+      </span>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost !p-2" title="تسجيل الخروج">{{ icon('logout') }}</button>
+      </form>
+    </div>
+  </aside>
+
+  {# ═══ المحتوى ═══ #}
+  <main class="min-w-0 pb-24 lg:pb-0">
+    <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-bg/85 px-4 py-3 backdrop-blur lg:px-7">
+      <a href="{{ url_for('main.dashboard') }}" class="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-accent to-brass text-accent-ink lg:hidden">{{ icon('scale') }}</a>
+      <div class="min-w-0">
+        <h1 class="truncate text-[18px] font-bold leading-tight lg:text-[19px]">{% block heading %}{% endblock %}</h1>
+        <div class="truncate text-[12.5px] text-muted">{% block subheading %}{% endblock %}</div>
+      </div>
+      <div class="flex-1"></div>
+      <span class="hidden items-center gap-1.5 rounded-full border border-dashed border-line2 px-2.5 py-1.5 text-xs text-muted xl:inline-flex" title="الرقم الإشاري للعملية القادمة">
+        الإشاري القادم <b class="num font-semibold text-brass">{{ next_ref }}</b>
+      </span>
+      <form action="{{ url_for('operations.ref_search') }}" class="relative hidden md:block">
+        <input type="hidden" name="go" value="1">
+        <span class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted">{{ icon('search', '!h-4 !w-4') }}</span>
+        <input name="q" class="input w-48 !py-2 ps-9" placeholder="بحث بالإشاري..." autocomplete="off">
+      </form>
+      <button type="button" data-theme-toggle class="btn btn-ghost !p-2.5" title="الوضع الفاتح / الداكن">
+        <span class="dark:hidden">{{ icon('moon') }}</span><span class="hidden dark:inline">{{ icon('sun') }}</span>
+      </button>
+    </header>
+
+    <div class="mx-auto w-full max-w-[1480px] px-4 py-5 lg:px-7 lg:py-6">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+{# ═══ الشريط السفلي (موبايل) ═══ #}
+<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" x-data="{ more: false }">
+  <div class="flex">
+    <a href="{{ url_for('main.dashboard') }}" class="tab-item {{ 'active' if ep == 'main.dashboard' }}">{{ icon('home') }}الرئيسية</a>
+    <a href="{{ url_for('operations.exchange') }}" class="tab-item {{ 'active' if ep == 'operations.exchange' }}">{{ icon('exchange') }}صرافة</a>
+    <a href="{{ url_for('operations.cash') }}" class="tab-item {{ 'active' if ep == 'operations.cash' }}">{{ icon('cash') }}قبض وصرف</a>
+    <a href="{{ url_for('reports.clients') }}" class="tab-item {{ 'active' if ep.startswith('reports.') }}">{{ icon('users') }}العملاء</a>
+    <button type="button" class="tab-item" :class="more && 'active'" @click="more = !more">{{ icon('dots') }}المزيد</button>
+  </div>
+  <div x-show="more" x-cloak x-transition.opacity class="fixed inset-0 -z-10 bg-black/40" @click="more = false"></div>
+  <div x-show="more" x-cloak x-transition class="absolute inset-x-0 bottom-full rounded-t-2xl border-t border-line bg-surface p-3 shadow-pop">
+    <div class="mx-auto mb-2 h-1 w-10 rounded-full bg-line2"></div>
+    <div class="grid grid-cols-3 gap-2 text-center text-[12.5px]">
+      <a href="{{ url_for('operations.transfers') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('transfer') }}البدل</a>
+      <a href="{{ url_for('operations.ref_search') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('search') }}بحث بالإشاري</a>
+      <a href="{{ url_for('settings.vaults') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('vault') }}الخزائن</a>
+      <a href="{{ url_for('settings.currencies') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('coin') }}العملات</a>
+      {% if current_user.is_admin %}
+      <a href="{{ url_for('settings.users') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('shield') }}المستخدمون</a>
+      <a href="{{ url_for('audit_log.index') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('activity') }}السجل</a>
+      {% endif %}
+    </div>
+    <div class="mt-3 flex items-center gap-2 border-t border-line pt-3">
+      <span class="flex-1 text-[13px]"><b>{{ current_user.full_name or current_user.username }}</b> <span class="text-muted">· {{ current_user.role_label }}</span></span>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-sm">{{ icon('logout') }}خروج</button>
+      </form>
+    </div>
+  </div>
+</nav>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon %}
+{% set editing = vault.id is not none %}
+{% block title %}{{ 'تعديل خزينة' if editing else 'خزينة جديدة' }}{% endblock %}
+{% block heading %}{{ 'تعديل ' ~ vault.name if editing else 'خزينة جديدة' }}{% endblock %}
+{% block content %}
+<form method="post" class="card mx-auto max-w-xl space-y-4 p-5">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div><label class="label">اسم الخزينة</label><input class="input" name="name" value="{{ form.get('name') if form else (vault.name or '') }}" required maxlength="200" autofocus></div>
+  <div>
+    <label class="label">{{ 'الأرصدة الحالية' if editing else 'الرصيد الافتتاحي (اختياري)' }}</label>
+    <div class="overflow-hidden rounded-xl border border-line">
+      <table class="tbl"><tbody>
+      {% for c in currencies %}
+      <tr>
+        <td><b class="num">{{ c.code }}</b> <span class="text-muted">{{ c.name }}</span></td>
+        <td class="w-44 text-end">
+          {% if editing %}
+            <span class="num {{ 'neg' if (balances.get(c.code) or 0) < 0 else 'text-muted' }}">{{ (balances.get(c.code) or 0)|money(3) }}</span>
+          {% else %}
+            <input class="input input-sm num w-40" name="opening_{{ c.code }}" value="{{ form.get('opening_' ~ c.code, '') if form else '' }}" placeholder="0" inputmode="decimal">
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody></table>
+    </div>
+    <div class="hint">كل العملات المعرّفة بالنظام متاحة بكل الخزائن تلقائياً.
+      {% if editing %}الرصيد بيتغير بالعمليات فقط (لإضافة مبلغ للخزينة استخدم القبض).{% else %}الرصيد الافتتاحي بينسجّل كعملية مستقلة برقم إشاري.{% endif %}</div>
+  </div>
+  <div class="flex gap-2">
+    <button class="btn btn-primary">{{ icon('check') }}حفظ</button>
+    <a class="btn btn-ghost" href="{{ url_for('settings.vaults') }}">إلغاء</a>
+  </div>
+</form>
+{% endblock %}

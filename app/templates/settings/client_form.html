@@ -1,0 +1,19 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon %}
+{% set editing = client.id is not none %}
+{% block title %}{{ 'تعديل عميل' if editing else 'عميل جديد' }}{% endblock %}
+{% block heading %}{{ 'تعديل ' ~ client.name if editing else 'عميل جديد' }}{% endblock %}
+{% block content %}
+<form method="post" class="card mx-auto max-w-lg space-y-4 p-5">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="next" value="{{ form.get('next', '') }}">
+  <div><label class="label">الاسم</label><input class="input" name="name" value="{{ form.get('name') or client.name or '' }}" required maxlength="200" autofocus></div>
+  <div><label class="label">الهاتف</label><input class="input num" name="phone" value="{{ form.get('phone') or client.phone or '' }}" maxlength="50" placeholder="0912345678" style="text-align:right">
+    <div class="hint">يُستخدم لإرسال الكشوف والإيصالات بواتساب مباشرة.</div></div>
+  <div><label class="label">ملاحظات</label><textarea class="input min-h-[80px]" name="note" maxlength="2000">{{ form.get('note') or client.note or '' }}</textarea></div>
+  <div class="flex gap-2">
+    <button class="btn btn-primary">{{ icon('check') }}حفظ</button>
+    <a class="btn btn-ghost" href="{{ form.get('next') or (url_for('reports.statement', cid=client.id) if editing else url_for('reports.clients')) }}">إلغاء</a>
+  </div>
+</form>
+{% endblock %}

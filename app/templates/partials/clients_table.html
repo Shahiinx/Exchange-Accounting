@@ -1,0 +1,27 @@
+{% from '_macros.html' import net_label, empty, avg_cell %}
+<div id="clients-table" class="overflow-x-auto">
+{% if rows %}
+<table class="tbl">
+  <thead><tr>
+    <th>العميل</th>
+    {% for code in codes %}<th class="text-end num">{{ code }}</th>{% endfor %}
+    <th class="text-end" title="|صافي {{ LOCAL }} ÷ صافي {{ BASE }}|">المتوسط</th>
+    <th class="text-end">الصافي {{ BASE }}</th>
+    <th class="text-end">عمليات</th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><a href="{{ url_for('reports.statement', cid=r.client.id) }}" class="font-semibold hover:text-accent">{{ r.client.name }}</a><div class="sub num">{{ r.client.phone }}</div></td>
+    {% for code in codes %}{% set v = r.balances.get(code) %}
+    <td class="text-end whitespace-nowrap num {{ v|sign if v else 'text-muted' }}">{{ v|money(2) if v else '—' }}</td>
+    {% endfor %}
+    <td class="text-end whitespace-nowrap">{{ avg_cell(r.avg) }}</td>
+    <td class="whitespace-nowrap text-end"><b class="num {{ r.usd|sign }}">{{ r.usd|money(2) }}</b><div class="sub">{{ net_label(r.usd) }}</div></td>
+    <td class="text-end num text-muted">{{ r.ops }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}{{ empty('لا يوجد عملاء مطابقين', 'users') }}{% endif %}
+</div>

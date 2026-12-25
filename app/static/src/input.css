@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── الخطوط (محفوظة داخل المشروع) ─────────────────────────────────── */
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-weight: 400; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-weight: 400; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-weight: 500; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-weight: 500; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-weight: 600; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-weight: 600; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-weight: 700; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-weight: 700; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-display: swap; src: url(../fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: swap; src: url(../fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 600; font-display: swap; src: url(../fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2'); }
+
+/* ─── الألوان: فاتح / داكن ─────────────────────────────────────────── */
+@layer base {
+  :root {
+    --c-bg: 244 242 236; --c-bg2: 235 232 223; --c-surface: 255 255 255; --c-surface2: 250 249 245;
+    --c-line: 227 223 211; --c-line2: 212 207 192; --c-ink: 28 30 29; --c-ink2: 74 78 75; --c-muted: 133 138 132;
+    --c-accent: 11 110 85; --c-accent-ink: 255 255 255; --c-brass: 168 116 26;
+    --c-buy: 11 122 87; --c-sell: 192 57 43; --c-dep: 31 95 191; --c-wd: 184 106 0; --c-trf: 106 63 181;
+    color-scheme: light;
+  }
+  .dark {
+    --c-bg: 13 17 18; --c-bg2: 18 24 26; --c-surface: 22 28 30; --c-surface2: 27 34 37;
+    --c-line: 38 48 51; --c-line2: 51 64 63; --c-ink: 238 241 238; --c-ink2: 185 193 188; --c-muted: 125 137 132;
+    --c-accent: 60 207 159; --c-accent-ink: 6 32 24; --c-brass: 227 180 90;
+    --c-buy: 70 211 158; --c-sell: 255 122 107; --c-dep: 111 166 255; --c-wd: 241 166 58; --c-trf: 181 147 255;
+    color-scheme: dark;
+  }
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-bg text-ink font-sans text-[14px] leading-relaxed antialiased; }
+  [x-cloak] { display: none !important; }
+  .num { font-family: theme('fontFamily.mono'); font-feature-settings: "tnum"; direction: ltr; unicode-bidi: isolate; }
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+}
+
+/* ─── المكوّنات ────────────────────────────────────────────────────── */
+@layer components {
+  .card { @apply bg-surface border border-line rounded-xl shadow-card min-w-0; }
+  .card-hd { @apply flex flex-wrap items-center gap-2.5 px-4 py-3.5 border-b border-line; }
+  .card-title { @apply font-bold text-[14.5px] flex items-center gap-2; }
+  .card-title svg { @apply text-muted; }
+
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-[9px] border border-transparent px-4 py-2.5 text-[13.5px] font-semibold whitespace-nowrap transition active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-sm { @apply px-3 py-1.5 text-[12.5px]; }
+  .btn-xs { @apply px-2 py-1 text-xs rounded-md; }
+  .btn-block { @apply w-full py-3 text-[14.5px]; }
+  .btn-primary { @apply bg-accent text-accent-ink hover:brightness-110; }
+  .btn-ghost { @apply bg-surface border-line text-ink2 hover:border-line2 hover:text-ink; }
+  .btn-danger { @apply bg-sell/10 text-sell hover:bg-sell hover:text-white; }
+  .btn-wa { @apply bg-[#25D366] text-[#073b1d] hover:brightness-105; }
+
+  .label { @apply block text-[12.5px] font-medium text-ink2 mb-1.5; }
+  .hint { @apply text-[11.5px] text-muted mt-1; }
+  .input { @apply w-full rounded-[9px] border border-line bg-surface2 px-3 py-2.5 outline-none transition placeholder:text-muted/70 focus:border-accent focus:bg-surface focus:ring-[3px] focus:ring-accent/15; }
+  .input-sm { @apply w-auto py-1.5 px-2.5 text-[13px]; }
+  select.input { @apply appearance-none bg-no-repeat pl-8; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23858a84' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-position: left .7rem center; }
+  .input.num { text-align: left; }
+
+  .seg { @apply grid grid-flow-col auto-cols-fr gap-1 rounded-[11px] bg-bg2 p-1; }
+  .seg > label, .seg > button { @apply flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 font-semibold text-ink2 transition; }
+  .seg input { @apply sr-only; }
+  .seg .on { @apply bg-surface shadow-card; }
+
+  .tag { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold; }
+  .tag-buy { @apply bg-buy/10 text-buy; }
+  .tag-sell { @apply bg-sell/10 text-sell; }
+  .tag-deposit { @apply bg-dep/10 text-dep; }
+  .tag-withdraw { @apply bg-wd/10 text-wd; }
+  .tag-transfer { @apply bg-trf/10 text-trf; }
+  .tag-opening { @apply bg-brass/15 text-brass; }
+  .tag-neutral { @apply bg-bg2 text-ink2; }
+  .tag-ok { @apply bg-accent/10 text-accent; }
+
+  .chip { @apply num inline-block whitespace-nowrap rounded-md bg-bg2 px-2 py-0.5 text-[11.5px]; }
+  .chip.pos { @apply bg-buy/10; }
+  .chip.neg { @apply bg-sell/10; }
+  .pos { @apply text-buy; }
+  .neg { @apply text-sell; }
+
+  .tbl { @apply w-full border-collapse text-[13px]; }
+  .tbl th { @apply sticky top-0 z-[1] whitespace-nowrap border-b border-line bg-surface2 px-3.5 py-2.5 text-xs font-semibold text-muted; }
+  /* محاذاة فيزيائية (يمين/يسار) بدل start/end: خلايا الأرقام اتجاهها LTR، فـ"end" فيها كان
+     يعني يمين بينما العنوان فوقها "end" يعني يسار — وهيك كان العنوان والرقم بطرفين مختلفين */
+  .tbl th, .tbl td { text-align: right; }
+  .tbl .text-end { text-align: left; }
+  .tbl .text-center { text-align: center; }
+  .tbl td { @apply border-b border-line px-3.5 py-2.5 align-middle; }
+  .tbl tr:last-child td { @apply border-b-0; }
+  .tbl tbody tr { @apply transition-colors hover:bg-surface2; }
+  .ref { @apply num text-xs text-brass; }
+  .sub { @apply text-[11.5px] text-muted; }
+
+  .nav-item { @apply flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2.5 text-ink2 transition hover:bg-bg2 hover:text-ink; }
+  .nav-item.active { @apply bg-accent/10 font-semibold text-accent; }
+  .nav-label { @apply px-3 pb-1.5 pt-3.5 text-[11px] text-muted; }
+
+  .tab-item { @apply flex flex-1 flex-col items-center gap-0.5 py-2 text-[10.5px] font-medium text-muted; }
+  .tab-item.active { @apply text-accent; }
+  .tab-item svg { @apply h-[22px] w-[22px]; }
+
+  .kpi { @apply card px-5 py-4; }
+  .kpi-label { @apply flex items-center gap-1.5 text-[12.5px] text-muted; }
+  .kpi-value { @apply mt-1.5 text-[26px] font-bold tracking-tight; }
+
+  .empty { @apply px-5 py-10 text-center text-muted; }
+  .ico { @apply h-[18px] w-[18px] shrink-0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .flash { @apply flex items-center gap-2 rounded-xl px-4 py-3 text-[13.5px] shadow-pop; }
+  .flash-success { @apply bg-ink text-bg; }
+  .flash-error { @apply bg-sell text-white; }
+}
+
+/* ─── الإيصال (دائماً على خلفية بيضاء) ─────────────────────────────── */
+.receipt { max-width: 380px; margin: 0 auto; background: #fff; color: #111; border-radius: 12px; padding: 22px 22px 18px; border: 1px solid #e5e2d9; font-size: 13px; }
+.receipt .r-hd { text-align: center; border-bottom: 2px dashed #ccc; padding-bottom: 12px; margin-bottom: 10px; }
+.receipt .r-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; }
+.receipt .r-row > span:first-child { color: #666; }
+.receipt .r-total { border-top: 2px dashed #ccc; margin-top: 8px; padding-top: 10px; font-size: 15px; font-weight: 700; }
+.receipt .r-sign { display: flex; justify-content: space-between; margin-top: 30px; font-size: 11.5px; color: #666; }
+.receipt .r-sign div { border-top: 1px solid #999; padding-top: 4px; width: 42%; text-align: center; }
+
+@media print {
+  body { background: #fff !important; }
+  .no-print { display: none !important; }
+  .print-area { box-shadow: none !important; border: 0 !important; }
+}
+
+.htmx-request .htmx-indicator { opacity: 1; }
+.htmx-indicator { opacity: 0; transition: opacity .2s; }
+.htmx-request.htmx-fade { opacity: .55; transition: opacity .2s; }

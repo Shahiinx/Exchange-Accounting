@@ -1,0 +1,9 @@
+{# الجزء اللي بيتحدث بـ HTMX عند تغيير الفلاتر #}
+<div id="ops-list">
+  {% include 'partials/ops_rows.html' %}
+  {% if more %}
+  <div class="border-t border-line p-3 text-center">
+    <button class="btn btn-ghost btn-sm" hx-get="{{ url_for(request.endpoint, **dict(filters, limit=limit + 50)) }}" hx-target="#ops-list" hx-swap="outerHTML">عرض المزيد</button>
+  </div>
+  {% endif %}
+</div>

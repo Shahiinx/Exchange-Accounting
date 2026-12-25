@@ -1,0 +1,82 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon, empty, kind_tag %}
+{% block title %}لوحة التحكم{% endblock %}
+{% block heading %}لوحة التحكم{% endblock %}
+{% block subheading %}{{ today().strftime('%Y/%m/%d') }}{% endblock %}
+{% block content %}
+<div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+  <div class="kpi col-span-2 lg:col-span-1" style="background-image: radial-gradient(120% 140% at 100% 0%, rgb(var(--c-accent) / .16), transparent 60%)">
+    <div class="kpi-label">{{ icon('vault', '!h-4 !w-4') }}إجمالي قيمة الخزائن</div>
+    <div class="kpi-value text-accent"><span class="num">{{ total_usd|money(2) }}</span> <small class="text-[13px] font-medium text-muted">USD</small></div>
+    <div class="sub">{{ vaults|length }} خزائن، بأسعار الشراء الحالية</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">{{ icon('activity', '!h-4 !w-4') }}عمليات اليوم</div>
+    <div class="kpi-value num">{{ stats.today }}</div>
+    <div class="sub">منها {{ stats.today_fx }} صرافة</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">{{ icon('users', '!h-4 !w-4') }}العملاء</div>
+    <div class="kpi-value num">{{ stats.clients }}</div>
+    <div class="sub">عميل مسجّل</div>
+  </div>
+  <div class="kpi col-span-2 lg:col-span-1">
+    <div class="kpi-label">{{ icon('file', '!h-4 !w-4') }}إجمالي العمليات</div>
+    <div class="kpi-value num">{{ (stats.fx + stats.cash + stats.transfer)|money(0) }}</div>
+    <div class="sub">{{ stats.fx }} صرافة · {{ stats.cash }} نقدية · {{ stats.transfer }} بدل</div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-hd">
+    <div class="card-title">{{ icon('vault') }}أرصدة الخزائن</div>
+    <a class="btn btn-ghost btn-sm ms-auto" href="{{ url_for('settings.vaults') }}">إدارة الخزائن</a>
+  </div>
+  <div class="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+    {% for v in vaults %}{% include 'partials/vault_card.html' %}{% else %}{{ empty('لا توجد خزائن بعد', 'vault') }}{% endfor %}
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-hd">
+    <div class="card-title">{{ icon('users') }}ملخص أرصدة العملاء</div>
+    <a class="btn btn-ghost btn-sm ms-auto" href="{{ url_for('reports.clients') }}">كل العملاء</a>
+  </div>
+  {% include 'partials/clients_table.html' %}
+</div>
+
+<div class="card mt-4">
+  <div class="card-hd">
+    <div class="card-title">{{ icon('clock') }}آخر العمليات</div>
+    <a class="btn btn-ghost btn-sm ms-auto" href="{{ url_for('operations.exchange') }}">كل الصفقات</a>
+  </div>
+  <div class="overflow-x-auto">{% with ops = recent, compact = True %}{% include 'partials/ops_rows.html' %}{% endwith %}</div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+  <div class="card">
+    <div class="card-hd"><div class="card-title">{{ icon('coin') }}إجمالي كل عملة بالخزائن</div></div>
+    {% if totals %}
+    <div class="overflow-x-auto"><table class="tbl">
+      <thead><tr><th>العملة</th><th class="text-end">الإجمالي</th><th class="text-end">بالدولار</th></tr></thead>
+      <tbody>{% for code, bal, usd in totals %}
+        <tr><td><b class="num">{{ code }}</b></td>
+          <td class="text-end num font-semibold {{ 'neg' if bal < 0 }}">{{ bal|money(2) }}</td>
+          <td class="text-end num text-muted">{{ usd|money(2) }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}{{ empty('لا توجد أرصدة') }}{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-hd"><div class="card-title">{{ icon('exchange') }}صرافة اليوم</div></div>
+    {% if volume %}
+    <div class="overflow-x-auto"><table class="tbl">
+      <thead><tr><th>النوع</th><th>العملة</th><th class="text-end">عدد</th><th class="text-end">الحجم</th></tr></thead>
+      <tbody>{% for kind, code, n, total in volume %}
+        <tr><td>{{ kind_tag(kind) }}</td><td class="num">{{ code }}</td><td class="text-end num">{{ n }}</td><td class="text-end num">{{ total|money(2) }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}{{ empty('لا توجد صفقات صرافة اليوم') }}{% endif %}
+  </div>
+</div>
+{% endblock %}

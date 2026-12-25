@@ -1,0 +1,25 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon %}
+{% block title %}سجل العمليات{% endblock %}
+{% block heading %}سجل العمليات{% endblock %}
+{% block subheading %}كل إضافة وتعديل وحذف، مع القيم قبل وبعد{% endblock %}
+{% block content %}
+<div class="card">
+  <form class="card-hd" hx-get="{{ url_for('audit_log.index') }}" hx-target="#audit-table" hx-swap="outerHTML"
+        hx-trigger="change, input changed delay:350ms from:input[name=q]" hx-push-url="true">
+    <div class="card-title">{{ icon('activity') }}السجل</div>
+    <div class="ms-auto flex flex-wrap items-center gap-2">
+      <select name="user_id" class="input input-sm"><option value="">كل المستخدمين</option>
+        {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if filters.get('user_id')|int == u.id }}>{{ u.full_name or u.username }}</option>{% endfor %}</select>
+      <select name="action" class="input input-sm"><option value="">كل الإجراءات</option>
+        {% for k, v in ACTIONS.items() %}<option value="{{ k }}" {{ 'selected' if filters.get('action') == k }}>{{ v }}</option>{% endfor %}</select>
+      <select name="entity" class="input input-sm"><option value="">كل الأنواع</option>
+        {% for k, v in ENTITIES.items() %}<option value="{{ k }}" {{ 'selected' if filters.get('entity') == k }}>{{ v }}</option>{% endfor %}</select>
+      <input type="date" name="from" value="{{ filters.get('from', '') }}" class="input input-sm">
+      <input type="date" name="to" value="{{ filters.get('to', '') }}" class="input input-sm">
+      <input name="q" value="{{ filters.get('q', '') }}" class="input input-sm w-40" placeholder="بحث...">
+    </div>
+  </form>
+  {% include 'partials/audit_table.html' %}
+</div>
+{% endblock %}

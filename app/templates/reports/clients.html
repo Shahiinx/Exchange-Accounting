@@ -1,0 +1,23 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon %}
+{% block title %}العملاء{% endblock %}
+{% block heading %}العملاء{% endblock %}
+{% block subheading %}الأرصدة وكشوف الحساب{% endblock %}
+{% block content %}
+<div class="card">
+  <form class="card-hd" hx-get="{{ url_for('reports.clients') }}" hx-target="#clients-table" hx-swap="outerHTML"
+        hx-trigger="input changed delay:300ms from:input[name=q], change" hx-push-url="true">
+    <div class="card-title">{{ icon('users') }}العملاء وأرصدتهم</div>
+    <div class="ms-auto flex flex-wrap items-center gap-2">
+      <input name="q" value="{{ q }}" class="input input-sm w-52" placeholder="بحث بالاسم أو الهاتف..." autocomplete="off">
+      <select name="show" class="input input-sm">
+        <option value="">الكل</option>
+        <option value="debtors" {{ 'selected' if show == 'debtors' }}>عليهم لنا</option>
+        <option value="creditors" {{ 'selected' if show == 'creditors' }}>لهم عندنا</option>
+      </select>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('settings.client_new') }}">{{ icon('plus', '!h-4 !w-4') }}عميل جديد</a>
+    </div>
+  </form>
+  {% include 'partials/clients_table.html' %}
+</div>
+{% endblock %}

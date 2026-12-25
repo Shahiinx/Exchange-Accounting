@@ -1,0 +1,82 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon, empty %}
+{% block title %}العملات والأسعار{% endblock %}
+{% block heading %}العملات والأسعار{% endblock %}
+{% block subheading %}الأسعار مقابل الدولار{% endblock %}
+{% block content %}
+{% set loc = currencies|selectattr('code', 'equalto', LOCAL)|first %}
+<div class="grid items-start gap-4 {{ 'xl:grid-cols-[400px_1fr]' if current_user.is_admin }}">
+  {% if current_user.is_admin %}
+  <div class="space-y-4">
+    <form method="post" action="{{ url_for('settings.currency_save') }}" class="card space-y-3.5 p-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="card-title">{{ 'تعديل ' ~ edit.code if edit else 'إضافة عملة' }}</div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label">الرمز</label><input class="input num uppercase" name="code" value="{{ edit.code if edit else '' }}" maxlength="10" placeholder="EUR" required {{ 'readonly' if edit }}></div>
+        <div><label class="label">الاسم</label><input class="input" name="name" value="{{ edit.name if edit else '' }}" placeholder="يورو" required></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label">سعر الشراء ($)</label><input class="input num" name="buy_rate" value="{{ edit.buy_rate|money(6) if edit else '' }}" inputmode="decimal" required></div>
+        <div><label class="label">سعر البيع ($)</label><input class="input num" name="sell_rate" value="{{ edit.sell_rate|money(6) if edit else '' }}" inputmode="decimal" required></div>
+      </div>
+      <div class="hint">السعر = كم دولار تساوي وحدة واحدة من العملة. الدينار الليبي ≈ 0.18</div>
+      <div class="flex gap-2">
+        <button class="btn btn-primary flex-1">حفظ العملة</button>
+        {% if edit %}<a class="btn btn-ghost" href="{{ url_for('settings.currencies') }}">إلغاء</a>{% endif %}
+      </div>
+    </form>
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-title">{{ icon('globe') }}الأسعار الحية</div>
+        <form method="post" action="{{ url_for('settings.rates_fetch') }}" class="ms-auto">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-sm">{{ icon('refresh', '!h-4 !w-4') }}جلب</button>
+        </form>
+      </div>
+      {% if live %}
+      <form method="post" action="{{ url_for('settings.rates_apply') }}" data-confirm="تحديث أسعار الشراء والبيع لكل العملات المعروضة؟">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="px-4 pt-3 text-xs text-muted">آخر تحديث بالمصدر: {{ live.updated }}</div>
+        <div class="overflow-x-auto"><table class="tbl">
+          <thead><tr><th>العملة</th><th class="text-end">لكل 1$</th><th class="text-end">الحالي ($)</th><th class="text-end">الجديد ($)</th></tr></thead>
+          <tbody>{% for code, rate in live.rates.items() %}{% set c = currencies|selectattr('code', 'equalto', code)|first %}
+            <tr><td class="num font-semibold">{{ code }}<input type="hidden" name="rate_{{ code }}" value="{{ rate }}"></td>
+              <td class="text-end num">{{ rate|money(4) }}</td><td class="text-end num text-muted">{{ c.buy_rate|money(6) }}</td>
+              <td class="text-end num">{{ (1 / rate)|money(6) }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <div class="space-y-3 p-4">
+          <div><label class="label">هامش الربح %</label><input class="input num" name="spread" value="0.2" inputmode="decimal"></div>
+          <button class="btn btn-primary w-full">تطبيق الأسعار</button>
+        </div>
+      </form>
+      {% else %}
+      <p class="p-4 text-[13px] text-muted">اجلب أسعار السوق الحالية، راجعها، ثم طبّقها بهامش ربح تختاره.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-hd"><div class="card-title">{{ icon('coin') }}العملات المعرّفة</div></div>
+    <div class="overflow-x-auto"><table class="tbl">
+      <thead><tr><th>العملة</th><th class="text-end">شراء ($)</th><th class="text-end">بيع ($)</th><th class="text-end">بالـ{{ LOCAL }} (شراء / بيع)</th>{% if current_user.is_admin %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for c in currencies %}
+      <tr>
+        <td><b class="num">{{ c.code }}</b> <span class="text-muted">{{ c.name }}</span></td>
+        <td class="text-end num">{{ c.buy_rate|money(6) }}</td>
+        <td class="text-end num">{{ c.sell_rate|money(6) }}</td>
+        <td class="text-end num text-muted">{% if loc and c.code != LOCAL %}{{ (c.buy_rate / loc.buy_rate)|money(4) }} / {{ (c.sell_rate / loc.sell_rate)|money(4) }}{% else %}—{% endif %}</td>
+        {% if current_user.is_admin %}
+        <td class="whitespace-nowrap text-end">
+          <a class="btn btn-ghost btn-xs" href="{{ url_for('settings.currencies', edit=c.code) }}">{{ icon('edit', '!h-4 !w-4') }}</a>
+          {% if c.code not in (BASE, LOCAL) %}{% with delete_url = url_for('settings.currency_delete', code=c.code), label = 'العملة ' ~ c.code, small = True %}{% include 'partials/delete_password.html' %}{% endwith %}{% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

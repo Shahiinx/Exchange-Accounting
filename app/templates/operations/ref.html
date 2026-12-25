@@ -1,0 +1,27 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon, empty %}
+{% block title %}البحث بالإشاري{% endblock %}
+{% block heading %}البحث بالإشاري{% endblock %}
+{% block subheading %}اعثر على أي عملية برقمها{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl">
+  <form class="card p-4">
+    <label class="label" for="q">الرقم الإشاري</label>
+    <div class="flex gap-2">
+      <input id="q" name="q" value="{{ q }}" class="input num" placeholder="2026-1050 أو 1050" autofocus autocomplete="off" style="text-align:right">
+      <button class="btn btn-primary">{{ icon('search') }}بحث</button>
+    </div>
+    <div class="hint">اكتب الإشاري كاملاً أو الرقم فقط.</div>
+  </form>
+  {% if q %}
+  <div class="mt-4">
+    {% if op %}
+      <div class="card p-4 sm:p-6">{% include 'partials/receipt_body.html' %}</div>
+      <a class="btn btn-primary mt-3" href="{{ url_for('operations.receipt', op_id=op.id) }}">فتح العملية</a>
+    {% else %}
+      <div class="card">{{ empty('لا توجد عملية بالرقم ' ~ q, 'search') }}</div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

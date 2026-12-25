@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block title %}رابط غير صالح{% endblock %}
+{% block body %}
+<div class="grid min-h-screen place-items-center p-6 text-center">
+  <div class="max-w-sm">
+    <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brass/15 text-brass">{{ icon('clock', '!h-7 !w-7') }}</span>
+    <h1 class="mt-4 text-xl font-bold">{{ {'expired': 'انتهت صلاحية الرابط', 'deleted': 'المستند لم يعد متوفراً'}.get(reason, 'الرابط غير صالح') }}</h1>
+    <p class="mt-2 text-ink2">تواصل مع {{ office_name }} لطلب نسخة محدّثة.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block flashes %}{% endblock %}
+{% block body %}
+<div class="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+  <section class="relative hidden flex-col justify-between overflow-hidden bg-[#0c1513] p-14 text-[#eef3ef] lg:flex"
+           style="background-image: radial-gradient(80% 60% at 80% 10%, rgb(168 116 26 / .35), transparent 70%), radial-gradient(90% 70% at 10% 100%, rgb(11 110 85 / .6), transparent 70%)">
+    <div class="flex items-center gap-3">
+      <span class="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-[#0b6e55] to-[#a8741a]">{{ icon('scale', '!h-6 !w-6') }}</span>
+      <div><div class="text-lg font-bold" dir="ltr">Exchange-Accounting</div><div class="text-xs text-[#9fb2aa]">نظام محاسبة مكتب الصرافة</div></div>
+    </div>
+    <div>
+      <div class="max-w-md text-[40px] font-bold leading-snug tracking-tight">كل دينار في مكانه،<br>و<span class="text-[#e6bd68]">كل حساب</span> متوازن.</div>
+      <p class="mt-4 max-w-md text-[#aebdb6]">صفقات الصرافة، القبض والصرف، البدل بين الخزائن، وكشوف حساب العملاء بصيغة PDF جاهزة للمشاركة على واتساب.</p>
+    </div>
+    <div class="flex flex-wrap gap-2.5 font-mono text-xs">
+      {% for p in ['USD / LYD', 'EUR / LYD', 'TRY / LYD', 'EGP / LYD'] %}<span class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5">{{ p }}</span>{% endfor %}
+    </div>
+  </section>
+
+  <section class="relative flex items-center justify-center px-6 py-10">
+    <button type="button" data-theme-toggle class="btn btn-ghost absolute left-5 top-5 !p-2.5" title="الوضع الفاتح / الداكن">
+      <span class="dark:hidden">{{ icon('moon') }}</span><span class="hidden dark:inline">{{ icon('sun') }}</span>
+    </button>
+    <form method="post" class="w-full max-w-sm" x-data="{ busy: false }" @submit="busy = true">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span class="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-accent to-brass text-accent-ink">{{ icon('scale', '!h-6 !w-6') }}</span>
+      <h1 class="mt-5 text-2xl font-bold">أهلاً بعودتك</h1>
+      <p class="mb-6 text-muted">{{ office_name }}</p>
+      {% with messages = get_flashed_messages(category_filter=['error']) %}
+        {% for m in messages %}<div class="mb-4 rounded-[9px] bg-sell/10 px-3 py-2.5 text-[13px] text-sell">{{ m }}</div>{% endfor %}
+      {% endwith %}
+      <div class="space-y-4">
+        <div><label class="label" for="username">اسم المستخدم</label>
+          <input class="input" id="username" name="username" value="{{ username or '' }}" autocomplete="username" required autofocus></div>
+        <div><label class="label" for="password">كلمة المرور</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required></div>
+        <label class="flex items-center gap-2 text-[13px] text-ink2"><input type="checkbox" name="remember" class="h-4 w-4 accent-[rgb(var(--c-accent))]"> تذكرني على هذا الجهاز</label>
+        <button class="btn btn-primary btn-block" :disabled="busy"><span x-text="busy ? 'جاري الدخول...' : 'دخول'">دخول</span></button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

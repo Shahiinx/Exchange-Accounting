@@ -1,0 +1,64 @@
+{% macro icon(name, cls='') -%}
+<svg class="ico {{ cls }}"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{% set KIND_LABELS = {'opening': 'رصيد افتتاحي', 'buy': 'شراء', 'sell': 'بيع', 'deposit': 'قبض', 'withdraw': 'صرف', 'transfer': 'بدل'} %}
+{% macro kind_tag(kind) -%}
+<span class="tag tag-{{ kind }}">{{ KIND_LABELS.get(kind, kind) }}</span>
+{%- endmacro %}
+
+{% macro empty(message, ico='inbox') -%}
+<div class="empty"><div class="mb-1 flex justify-center">{{ icon(ico, '!h-8 !w-8 opacity-60') }}</div>{{ message }}</div>
+{%- endmacro %}
+
+{% macro chips(balances) -%}
+{% set items = balances.items() | list %}
+{% if items %}
+<div class="flex flex-wrap gap-1.5">
+  {% for code, v in items %}<span class="chip {{ v|sign }}">{{ v|money(2) }} {{ code }}</span>{% endfor %}
+</div>
+{% else %}<span class="text-muted">متوازن</span>{% endif %}
+{%- endmacro %}
+
+{% macro net_label(v) -%}
+{% if v > 0 %}له عندنا{% elif v < 0 %}عليه لنا{% else %}متوازن{% endif %}
+{%- endmacro %}
+
+{# اختيار عميل مع بحث — Alpine (clientPicker بـ app.js) #}
+{% macro client_picker(clients, selected=None, optional=False, name='client_id') -%}
+<div class="relative" x-data="clientPicker({{ selected or 'null' }}, {{ 'true' if optional else 'false' }})" @keydown.escape="open=false" @click.outside="close()">
+  <input type="hidden" name="{{ name }}" :value="selectedValue">
+  <input type="text" class="input" autocomplete="off" x-model="query" @focus="openList()" @input="onInput()"
+         @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="pick(hl)"
+         placeholder="{{ 'بدون عميل — اكتب للبحث' if optional else 'اكتب اسم العميل أو رقمه...' }}">
+  <div x-show="open" x-cloak class="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-[9px] border border-line2 bg-surface p-1 shadow-pop">
+    <template x-for="(c, i) in results" :key="c.id">
+      <div class="flex cursor-pointer justify-between gap-2 rounded-md px-2.5 py-2" :class="i === hl && 'bg-accent/10'"
+           @mousedown.prevent="pick(i)" @mouseenter="hl = i">
+        <span x-text="c.name"></span><small class="num text-muted" x-text="c.phone"></small>
+      </div>
+    </template>
+    <a x-show="query.trim() && !exact" :href="newClientUrl()" class="flex items-center gap-2 rounded-md px-2.5 py-2 text-accent hover:bg-accent/10">
+      {{ icon('plus') }}<span>إضافة «<span x-text="query.trim()"></span>» كعميل جديد</span>
+    </a>
+    <div x-show="!results.length && !query.trim()" class="p-2.5 text-center text-[13px] text-muted">لا يوجد عملاء</div>
+  </div>
+</div>
+{%- endmacro %}
+
+{# أزرار PDF ومشاركة واتساب — Alpine (shareDoc بـ app.js) #}
+{% macro share_buttons(share_url, pdf_url, label='مشاركة واتساب') -%}
+<div class="flex flex-wrap gap-2" x-data="shareDoc('{{ share_url }}')">
+  <a class="btn btn-ghost" href="{{ pdf_url }}" target="_blank" rel="noopener">{{ icon('download') }}PDF</a>
+  <button type="button" class="btn btn-wa" @click="share()" :disabled="busy">
+    {{ icon('whatsapp') }}<span x-text="busy ? 'جاري التجهيز...' : '{{ label }}'"></span>
+  </button>
+  <p class="w-full text-[11.5px] text-muted" x-show="note" x-text="note" x-cloak></p>
+</div>
+{%- endmacro %}
+
+{# المتوسط: |صافي الدينار ÷ صافي الدولار| #}
+{% macro avg_cell(avg) -%}
+{% if avg %}<span class="num font-semibold {{ 'text-dep' if avg.opposite else 'text-muted' }}" title="{{ avg.label }}">{{ avg.value|money(4) }}</span>{% if not avg.opposite %}<div class="sub">نسبة</div>{% endif %}
+{% else %}<span class="text-muted">—</span>{% endif %}
+{%- endmacro %}

@@ -1,0 +1,27 @@
+{# محتوى الإيصال — مشترك بين صفحة الإيصال والـ PDF #}
+<div class="receipt print-area">
+  <div class="r-hd">
+    <div style="font-weight:700;font-size:16px">{{ office_name }}</div>
+    <div style="display:inline-block;margin-top:6px;padding:3px 12px;border-radius:99px;background:#f1efe8;font-weight:700;font-size:12.5px">{{ op.title }}</div>
+  </div>
+  <div class="r-row"><span>الرقم الإشاري</span><b class="num">{{ op.reference_no }}</b></div>
+  <div class="r-row"><span>التاريخ</span><span class="num">{{ op.date|dt }}</span></div>
+  {% if op.kind != 'opening' %}<div class="r-row"><span>العميل</span><span>{{ op.client.name if op.client else '—' }}</span></div>{% endif %}
+  {% if op.kind in ('buy', 'sell') %}
+    <div class="r-row"><span>الخزينة</span><span>{{ op.vault.name }}</span></div>
+    <div class="r-row"><span>العملة</span><b class="num">{{ op.amount|money }} {{ op.currency }}</b></div>
+    <div class="r-row"><span>السعر</span><b class="num">{{ op.rate|money(6) }}</b></div>
+    <div class="r-row r-total"><span>{{ 'المدفوع للعميل' if op.kind == 'buy' else 'المقبوض من العميل' }}</span><b class="num">{{ op.equiv_amount|money }} {{ op.equiv_currency }}</b></div>
+  {% elif op.kind == 'transfer' %}
+    <div class="r-row"><span>من خزينة</span><span>{{ op.vault.name }}</span></div>
+    <div class="r-row"><span>إلى خزينة</span><span>{{ op.to_vault.name }}</span></div>
+    {% if op.commission_amount %}<div class="r-row"><span>العمولة ({{ op.commission_type }})</span><b class="num">{{ op.commission_amount|money }} {{ op.commission_currency }}</b></div>{% endif %}
+    <div class="r-row r-total"><span>مبلغ البدل</span><b class="num">{{ op.amount|money }} {{ op.currency }}</b></div>
+  {% else %}
+    <div class="r-row"><span>الخزينة</span><span>{{ op.vault.name }}</span></div>
+    <div class="r-row r-total"><span>{{ {'deposit': 'المبلغ المقبوض', 'withdraw': 'المبلغ المصروف'}.get(op.kind, 'المبلغ') }}</span><b class="num">{{ op.amount|money }} {{ op.currency }}</b></div>
+  {% endif %}
+  {% if op.note %}<div class="r-row"><span>ملاحظة</span><span>{{ op.note }}</span></div>{% endif %}
+  <div class="r-sign"><div>توقيع العميل</div><div>توقيع الموظف</div></div>
+  <div style="text-align:center;font-size:11px;color:#888;margin-top:14px">الموظف: {{ op.creator.full_name if op.creator else '—' }}</div>
+</div>

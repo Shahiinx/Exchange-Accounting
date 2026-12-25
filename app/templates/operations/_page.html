@@ -1,0 +1,30 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon, client_picker %}
+{% block content %}
+<script type="application/json" id="clients-data">{{ clients_data|tojson }}</script>
+<script type="application/json" id="currencies-data">{{ currencies_data|tojson }}</script>
+<script type="application/json" id="rates-data">{{ rates_data|tojson }}</script>
+<script type="application/json" id="local-currency">{{ LOCAL|tojson }}</script>
+<div class="grid items-start gap-4 xl:grid-cols-[400px_1fr]">
+  <div class="card xl:sticky xl:top-20">
+    <div class="card-hd"><div class="card-title">{% block form_title %}{% endblock %}</div></div>
+    {% if can_create %}
+      {% block form %}{% endblock %}
+    {% else %}
+      <div class="empty">{{ icon('shield', '!h-7 !w-7 mx-auto mb-1 opacity-60') }}ليس لديك صلاحية لهذا النوع من العمليات</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <form class="card-hd" hx-get="{{ url_for(request.endpoint) }}" hx-target="#ops-list" hx-swap="outerHTML" hx-trigger="change" hx-push-url="true" hx-indicator="#ops-list">
+      <div class="card-title">{% block list_title %}{% endblock %}</div>
+      <div class="ms-auto flex flex-wrap items-center gap-2">
+        {% block filters %}{% endblock %}
+        <input type="date" name="from" value="{{ filters.get('from', '') }}" class="input input-sm" title="من تاريخ">
+        <input type="date" name="to" value="{{ filters.get('to', '') }}" class="input input-sm" title="إلى تاريخ">
+      </div>
+    </form>
+    <div class="overflow-x-auto htmx-fade">{% include 'partials/ops_table.html' %}</div>
+  </div>
+</div>
+{% endblock %}

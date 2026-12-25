@@ -1,0 +1,64 @@
+{% extends 'operations/_page.html' %}
+{% from '_macros.html' import icon, client_picker %}
+{% block title %}البدل{% endblock %}
+{% block heading %}البدل{% endblock %}
+{% block subheading %}تحويل بين الخزائن لصالح عميل{% endblock %}
+{% block form_title %}بدل جديد{% endblock %}
+{% block list_title %}سجل البدل{% endblock %}
+
+{% block form %}
+{% set f = form %}
+<form method="post" class="space-y-3.5 p-4" autocomplete="off" @submit="submitting = true" data-mode="transfer"
+      x-data="opForm({{ {'vault_id': f.get('vault_id', ''), 'to_vault_id': f.get('to_vault_id', ''), 'commission_vault_id': f.get('commission_vault_id', ''), 'currency': f.get('currency', ''), 'commission_currency': f.get('commission_currency', ''), 'commission_type': f.get('commission_type', 'علينا')}|tojson|forceescape }})">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div><label class="label">العميل</label>{{ client_picker(clients, f.get('client_id')|int or picked) }}</div>
+  <div class="grid grid-cols-2 gap-3">
+    <div><label class="label">من خزينة</label>
+      <select class="input" name="vault_id" x-model="vaultId" required>
+        {% for v in vaults %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+      </select></div>
+    <div><label class="label">إلى خزينة</label>
+      <select class="input" name="to_vault_id" x-model="toVaultId" required>
+        {% for v in vaults %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+      </select></div>
+  </div>
+  <div class="grid grid-cols-2 gap-3">
+    <div><label class="label">العملة</label>
+      <select class="input" name="currency" x-model="currency" required>
+        <template x-for="c in allOptions" :key="c.code"><option :value="c.code" :selected="c.code === currency" x-text="c.code + ' — ' + c.name"></option></template>
+      </select></div>
+    <div><label class="label">المبلغ</label><input class="input num" name="amount" inputmode="decimal" placeholder="0.00" value="{{ f.get('amount', '') }}" required></div>
+  </div>
+  <fieldset class="rounded-[9px] border border-dashed border-line2 px-3.5 pb-3.5 pt-2">
+    <legend class="px-1.5 text-xs text-muted">العمولة (اختياري)</legend>
+    <div class="space-y-3">
+      <div class="seg">
+        <label :class="ctype === 'علينا' && 'on'"><input type="radio" name="commission_type" value="علينا" x-model="ctype">علينا</label>
+        <label :class="ctype === 'لنا' && 'on'"><input type="radio" name="commission_type" value="لنا" x-model="ctype">لنا</label>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label">مبلغ العمولة</label><input class="input num" name="commission_amount" inputmode="decimal" placeholder="0" value="{{ f.get('commission_amount', '') }}"></div>
+        <div><label class="label">عملة العمولة</label>
+          <select class="input" name="commission_currency" x-model="commCurrency">
+            <template x-for="c in allOptions" :key="c.code"><option :value="c.code" :selected="c.code === commCurrency" x-text="c.code"></option></template>
+          </select></div>
+      </div>
+      <div><label class="label">خزينة العمولة</label>
+        <select class="input" name="commission_vault_id" x-model="commVaultId">
+          {% for v in vaults %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+        </select></div>
+    </div>
+  </fieldset>
+  <div><label class="label">ملاحظة</label><input class="input" name="note" value="{{ f.get('note', '') }}" maxlength="500"></div>
+  {% include 'partials/op_confirm.html' %}
+  <p x-show="vaultId === toVaultId" x-cloak class="rounded-[9px] bg-sell/10 px-3 py-2 text-[12.5px] text-sell">اختر خزينتين مختلفتين.</p>
+  <button class="btn btn-block bg-trf text-white" :disabled="vaultId === toVaultId || submitting">تنفيذ البدل</button>
+</form>
+{% endblock %}
+
+{% block filters %}
+<select name="vault_id" class="input input-sm">
+  <option value="">كل الخزائن</option>
+  {% for v in vaults %}<option value="{{ v.id }}" {{ 'selected' if filters.get('vault_id')|int == v.id }}>{{ v.name }}</option>{% endfor %}
+</select>
+{% endblock %}

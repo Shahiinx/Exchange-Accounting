@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block title %}غير متصل{% endblock %}
+{% block body %}
+<div class="grid min-h-screen place-items-center p-6 text-center">
+  <div>
+    <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brass/15 text-brass">{{ icon('globe', '!h-7 !w-7') }}</span>
+    <h1 class="mt-4 text-xl font-bold">لا يوجد اتصال بالإنترنت</h1>
+    <p class="mt-2 text-ink2">البيانات المالية لازم تكون محدّثة، فالنظام ما بيشتغل بدون اتصال.<br>تأكد من الشبكة وحاول مرة ثانية.</p>
+    <a href="/" class="btn btn-primary mt-6">{{ icon('refresh') }}إعادة المحاولة</a>
+  </div>
+</div>
+{% endblock %}

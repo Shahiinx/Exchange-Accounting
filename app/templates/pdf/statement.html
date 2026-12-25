@@ -1,0 +1,59 @@
+{% extends 'pdf/_base.html' %}
+{% set c = st.client %}
+{% macro eff(e) %}{% for code, v in e.items() %}<div class="num {{ v|sign }}">{{ '+' if v > 0 }}{{ v|money(3) }} {{ code }}</div>{% endfor %}{% endmacro %}
+{% block title %}كشف حساب {{ c.name }}{% endblock %}
+{% block heading %}كشف حساب{% endblock %}
+{% block content %}
+<table style="margin:0 0 10px">
+  <tr>
+    <td style="border:0;padding:0"><div style="font-size:14pt;font-weight:700">{{ c.name }}</div>
+      {% if c.phone %}<div class="num muted">{{ c.phone }}</div>{% endif %}</td>
+    <td style="border:0;padding:0" class="end muted">
+      الفترة: {{ st.date_from.strftime('%Y/%m/%d') if st.date_from else 'من البداية' }} — {{ st.date_to.strftime('%Y/%m/%d') if st.date_to else 'حتى اليوم' }}<br>
+      تاريخ الإصدار: <span class="num">{{ st.generated.strftime('%Y/%m/%d') }}</span>
+    </td>
+  </tr>
+</table>
+
+<div class="box">
+  <b>الصافي بالدولار:</b> <span class="num {{ st.total_usd|sign }}" style="font-weight:700;font-size:12pt">{{ st.total_usd|money(2) }} $</span>
+  <span class="muted">— {% if st.total_usd > 0 %}له عندنا{% elif st.total_usd < 0 %}عليه لنا{% else %}متوازن{% endif %}</span>
+  {% if st.avg %}<span style="margin-right:18px"><b>{{ st.avg.label }}:</b> <span class="num" style="font-weight:700;color:#a8741a">{{ st.avg.value|money(4) }}</span> <span class="muted">{{ LOCAL }}/{{ BASE }}</span></span>{% endif %}
+</div>
+
+<h3>ملخص الأرصدة</h3>
+<table>
+  <thead><tr><th>العملة</th>{% if st.date_from %}<th class="end">رصيد افتتاحي</th>{% endif %}<th class="end">الرصيد الختامي</th><th>الحالة</th><th class="end">بالدولار</th></tr></thead>
+  <tbody>
+  {% for s in st.summary %}
+  <tr><td><b class="num">{{ s.code }}</b> {{ s.name }}</td>
+    {% if st.date_from %}<td class="end num">{{ s.opening|money(3) }}</td>{% endif %}
+    <td class="end num {{ s.closing|sign }}"><b>{{ s.closing|money(3) }}</b></td>
+    <td>{% if s.closing > 0 %}له عندنا{% elif s.closing < 0 %}عليه لنا{% else %}متوازن{% endif %}</td>
+    <td class="end num muted">{{ s.usd|money(2) }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">لا توجد أرصدة</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<h3>الحركات ({{ st.rows|length }})</h3>
+<table>
+  <thead><tr><th style="width:17%">التاريخ</th><th style="width:13%">الإشاري</th><th style="width:9%">النوع</th><th>البيان</th><th class="end" style="width:22%">الأثر</th></tr></thead>
+  <tbody>
+  {% for r in st.rows %}{% set op = r.op %}
+  <tr>
+    <td class="num">{{ op.date|dt }}</td>
+    <td class="num">{{ op.reference_no }}</td>
+    <td>{{ op.kind_label }}</td>
+    <td>
+      {% if op.kind in ('buy', 'sell') %}<span class="num">{{ op.amount|money }} {{ op.currency }}</span> بسعر <span class="num">{{ op.rate|money(6) }}</span>
+      {% elif op.kind == 'transfer' %}{{ op.vault_label }}{% if op.commission_amount %} — عمولة {{ op.commission_type }} <span class="num">{{ op.commission_amount|money }} {{ op.commission_currency }}</span>{% endif %}
+      {% else %}{{ op.vault.name }}{% endif %}
+      {% if op.note %}<div class="muted">{{ op.note }}</div>{% endif %}
+    </td>
+    <td class="end">{{ eff(r.effects) }}</td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="muted">لا توجد حركات بهذه الفترة</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p class="muted" style="font-size:8.5pt;margin-top:14px">موجب = له عندنا، سالب = عليه لنا. الأرصدة محسوبة مباشرة من الحركات المسجّلة.</p>
+{% endblock %}

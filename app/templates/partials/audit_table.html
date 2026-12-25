@@ -1,0 +1,28 @@
+{% from '_macros.html' import empty %}
+{% macro diff(d) %}{% if d %}<div class="flex flex-wrap gap-1">{% for k, v in d.items() %}<span class="tag tag-neutral !font-normal">{{ k }}: {{ v if v is not mapping else v|tojson }}</span>{% endfor %}</div>{% endif %}{% endmacro %}
+<div id="audit-table" class="overflow-x-auto">
+{% if logs %}
+<table class="tbl">
+  <thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>الوصف</th><th>قبل</th><th>بعد</th><th>IP</th></tr></thead>
+  <tbody>
+  {% for l in logs %}
+  <tr>
+    <td class="num whitespace-nowrap text-muted">{{ l.timestamp|dt }}</td>
+    <td class="font-semibold">{{ l.username }}</td>
+    <td class="whitespace-nowrap"><span class="tag {{ {'create': 'tag-ok', 'delete': 'tag-sell', 'void': 'tag-sell', 'login_failed': 'tag-sell', 'override': 'tag-withdraw', 'update': 'tag-withdraw', 'archive': 'tag-neutral', 'restore': 'tag-deposit', 'lock': 'tag-transfer'}.get(l.action, 'tag-neutral') }}">{{ ACTIONS.get(l.action, l.action) }}</span>
+      <div class="sub">{{ ENTITIES.get(l.entity, l.entity) }}</div></td>
+    <td class="min-w-[180px]">{{ l.summary }}</td>
+    <td class="max-w-[280px]">{{ diff(l.before) }}</td>
+    <td class="max-w-[280px]">{{ diff(l.after) }}</td>
+    <td class="num text-[11.5px] text-muted">{{ l.ip_address or '' }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if more %}
+<div class="border-t border-line p-3 text-center">
+  <button class="btn btn-ghost btn-sm" hx-get="{{ url_for('audit_log.index', **dict(filters, limit=limit + 100)) }}" hx-target="#audit-table" hx-swap="outerHTML">عرض المزيد</button>
+</div>
+{% endif %}
+{% else %}{{ empty('لا يوجد نشاط', 'activity') }}{% endif %}
+</div>

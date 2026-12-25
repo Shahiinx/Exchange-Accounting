@@ -1,0 +1,26 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon %}
+{% set editing = user.id is not none %}
+{% block title %}{{ 'تعديل مستخدم' if editing else 'مستخدم جديد' }}{% endblock %}
+{% block heading %}{{ 'تعديل ' ~ user.username if editing else 'مستخدم جديد' }}{% endblock %}
+{% block content %}
+<form method="post" class="card mx-auto max-w-lg space-y-4 p-5" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if not editing %}<div><label class="label">اسم المستخدم</label><input class="input num" name="username" value="{{ form.get('username', '') }}" required maxlength="80" style="text-align:right"></div>{% endif %}
+  <div><label class="label">الاسم الكامل</label><input class="input" name="full_name" value="{{ form.get('full_name') or user.full_name or '' }}" required></div>
+  <div><label class="label">الدور</label>
+    <select class="input" name="role">
+      {% for value, label in [('tx_user', 'موظف صرافة — صفقات الشراء والبيع'), ('cash_user', 'موظف خزينة — قبض وصرف وبدل'), ('admin', 'مدير — كل الصلاحيات')] %}
+      <option value="{{ value }}" {{ 'selected' if (form.get('role') or user.role) == value }}>{{ label }}</option>
+      {% endfor %}
+    </select></div>
+  <div><label class="label">{{ 'كلمة مرور جديدة (اتركها فارغة للإبقاء)' if editing else 'كلمة المرور' }}</label>
+    <input class="input" type="password" name="password" autocomplete="new-password" minlength="8" {{ '' if editing else 'required' }}>
+    <div class="hint">8 أحرف على الأقل</div></div>
+  {% if editing %}<label class="flex items-center gap-2 text-[13.5px]"><input type="checkbox" name="active" value="1" class="h-4 w-4 accent-[rgb(var(--c-accent))]" {{ 'checked' if user.active }}> الحساب فعّال</label>{% endif %}
+  <div class="flex gap-2">
+    <button class="btn btn-primary">{{ icon('check') }}حفظ</button>
+    <a class="btn btn-ghost" href="{{ url_for('settings.users') }}">إلغاء</a>
+  </div>
+</form>
+{% endblock %}

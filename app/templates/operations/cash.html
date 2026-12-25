@@ -1,0 +1,49 @@
+{% extends 'operations/_page.html' %}
+{% from '_macros.html' import icon, client_picker %}
+{% block title %}القبض والصرف{% endblock %}
+{% block heading %}القبض والصرف{% endblock %}
+{% block subheading %}الحركات النقدية على الخزائن{% endblock %}
+{% block form_title %}حركة نقدية جديدة{% endblock %}
+{% block list_title %}سجل القبض والصرف{% endblock %}
+
+{% block form %}
+{% set f = form %}
+<form method="post" class="space-y-3.5 p-4" autocomplete="off" @submit="submitting = true" data-mode="cash"
+      x-data="opForm({{ {'kind': 'withdraw' if f.get('kind') == 'withdraw' else 'deposit', 'vault_id': f.get('vault_id', ''), 'currency': f.get('currency', '')}|tojson|forceescape }})">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="seg">
+    <label :class="kind === 'deposit' && 'on !text-dep'"><input type="radio" name="kind" value="deposit" x-model="kind">قبض / إيداع</label>
+    <label :class="kind === 'withdraw' && 'on !text-wd'"><input type="radio" name="kind" value="withdraw" x-model="kind">صرف / سحب</label>
+  </div>
+  <div><label class="label">العميل <span class="text-muted">(اختياري)</span></label>{{ client_picker(clients, f.get('client_id')|int or picked, optional=True) }}</div>
+  <div class="grid grid-cols-2 gap-3">
+    <div><label class="label">الخزينة</label>
+      <select class="input" name="vault_id" x-model="vaultId" required>
+        {% for v in vaults %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+      </select></div>
+    <div><label class="label">العملة</label>
+      <select class="input" name="currency" x-model="currency" required>
+        <template x-for="c in allOptions" :key="c.code"><option :value="c.code" :selected="c.code === currency" x-text="c.code + ' — ' + c.name"></option></template>
+      </select></div>
+  </div>
+
+  <div><label class="label">المبلغ</label><input class="input num" name="amount" inputmode="decimal" placeholder="0.00" value="{{ f.get('amount', '') }}" required></div>
+  <div><label class="label">البيان / ملاحظة</label><input class="input" name="note" value="{{ f.get('note', '') }}" maxlength="500"></div>
+  {% include 'partials/op_confirm.html' %}
+  <button class="btn btn-block text-white" :class="kind === 'deposit' ? 'bg-dep' : 'bg-wd'" :disabled="submitting">
+    <span x-text="kind === 'deposit' ? 'تسجيل القبض' : 'تسجيل الصرف'">تسجيل</span>
+  </button>
+</form>
+{% endblock %}
+
+{% block filters %}
+<select name="vault_id" class="input input-sm">
+  <option value="">كل الخزائن</option>
+  {% for v in vaults %}<option value="{{ v.id }}" {{ 'selected' if filters.get('vault_id')|int == v.id }}>{{ v.name }}</option>{% endfor %}
+</select>
+<select name="kind" class="input input-sm">
+  <option value="">الكل</option>
+  <option value="deposit" {{ 'selected' if filters.get('kind') == 'deposit' }}>قبض</option>
+  <option value="withdraw" {{ 'selected' if filters.get('kind') == 'withdraw' }}>صرف</option>
+</select>
+{% endblock %}

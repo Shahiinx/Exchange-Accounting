@@ -1,0 +1,31 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon, kind_tag, share_buttons %}
+{% block title %}{{ op.reference_no }}{% endblock %}
+{% block heading %}{{ op.title }}{% endblock %}
+{% block subheading %}<span class="num">{{ op.reference_no }}</span>{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl">
+  {% if new %}
+  <div class="no-print mb-4 flex items-center gap-3 rounded-xl border border-accent/30 bg-accent/10 px-4 py-3 text-accent">
+    {{ icon('check') }}<b>تم تسجيل العملية بنجاح</b>
+    <a href="{{ url_for(back) }}" class="btn btn-primary btn-sm ms-auto">{{ icon('plus', '!h-4 !w-4') }}عملية جديدة</a>
+  </div>
+  {% endif %}
+  <div class="card p-4 sm:p-6">{% include 'partials/receipt_body.html' %}</div>
+
+  <div class="no-print mt-4 flex flex-wrap items-start gap-2">
+    <button type="button" class="btn btn-primary" data-print>{{ icon('print') }}طباعة</button>
+    {{ share_buttons(url_for('operations.receipt_share', op_id=op.id), url_for('operations.receipt_pdf', op_id=op.id)) }}
+    <div class="ms-auto flex gap-2">
+      {% if op.client %}<a class="btn btn-ghost" href="{{ url_for('reports.statement', cid=op.client.id) }}">{{ icon('file') }}كشف العميل</a>{% endif %}
+      {% if current_user.is_admin %}
+      <form method="post" action="{{ url_for('operations.delete', op_id=op.id) }}" data-confirm="حذف العملية {{ op.reference_no }} نهائياً؟ سيتم تصحيح الأرصدة تلقائياً.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-danger">{{ icon('trash') }}حذف</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <a href="{{ url_for(back) }}" class="no-print mt-5 inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink">{{ icon('arrow', '!h-4 !w-4 rotate-180') }}رجوع</a>
+</div>
+{% endblock %}

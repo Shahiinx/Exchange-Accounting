@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block title %}{{ code }}{% endblock %}
+{% block body %}
+<div class="grid min-h-screen place-items-center p-6 text-center">
+  <div>
+    <div class="num text-6xl font-bold text-brass">{{ code }}</div>
+    <p class="mt-3 text-ink2">{{ message }}</p>
+    <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary mt-6">{{ icon('home') }}الرئيسية</a>
+  </div>
+</div>
+{% endblock %}

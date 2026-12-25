@@ -1,0 +1,61 @@
+{% extends 'operations/_page.html' %}
+{% from '_macros.html' import icon, client_picker %}
+{% block title %}الصرافة{% endblock %}
+{% block heading %}الصرافة{% endblock %}
+{% block subheading %}شراء وبيع العملات مقابل {{ LOCAL }}{% endblock %}
+{% block form_title %}صفقة جديدة{% endblock %}
+{% block list_title %}سجل الصفقات{% endblock %}
+
+{% block form %}
+{% set f = form %}
+<form method="post" class="space-y-3.5 p-4" autocomplete="off" @submit="submitting = true"
+      data-mode="exchange"
+      x-data="opForm({{ {'kind': f.get('kind', 'buy'), 'vault_id': f.get('vault_id', ''), 'currency': f.get('currency', ''), 'amount': f.get('amount', ''), 'rate': f.get('rate', ''), 'equiv': f.get('equiv_amount', '')}|tojson|forceescape }})">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="seg">
+    <label :class="kind === 'buy' && 'on !text-buy'"><input type="radio" name="kind" value="buy" x-model="kind">شراء عملة</label>
+    <label :class="kind === 'sell' && 'on !text-sell'"><input type="radio" name="kind" value="sell" x-model="kind">بيع عملة</label>
+  </div>
+  <div><label class="label">العميل</label>{{ client_picker(clients, f.get('client_id')|int or picked) }}</div>
+  <div class="grid grid-cols-2 gap-3">
+    <div><label class="label">الخزينة</label>
+      <select class="input" name="vault_id" x-model="vaultId" required>
+        {% for v in vaults %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+      </select></div>
+    <div><label class="label">العملة</label>
+      <select class="input" name="currency" x-model="currency" required>
+        <template x-for="c in fxOptions" :key="c.code"><option :value="c.code" :selected="c.code === currency" x-text="c.code + ' — ' + c.name"></option></template>
+      </select></div>
+  </div>
+
+  <div><label class="label">المبلغ</label>
+    <input class="input num" name="amount" inputmode="decimal" placeholder="0.00" x-model="amount" @input="calc('amount')" required></div>
+  <div class="grid grid-cols-2 gap-3">
+    <div><label class="label">السعر <span class="text-muted">({{ LOCAL }} للوحدة)</span></label>
+      <input class="input num" name="rate" inputmode="decimal" placeholder="0.000000" x-model="rate" @input="calc('rate')" required></div>
+    <div><label class="label">المقابل <span class="text-muted">({{ LOCAL }})</span></label>
+      <input class="input num" name="equiv_amount" inputmode="decimal" placeholder="0.000" x-model="equiv" @input="calc('equiv')"></div>
+  </div>
+  <div x-show="preview" x-cloak class="flex items-center justify-between gap-2 rounded-[9px] border border-dashed border-brass/40 bg-brass/10 px-3.5 py-3 text-[13px]">
+    <span class="num" x-text="preview"></span>
+    <span><span x-text="kind === 'buy' ? 'ندفع' : 'نقبض'"></span> <b class="num text-base text-brass" x-text="previewTotal"></b> {{ LOCAL }}</span>
+  </div>
+  <div><label class="label">ملاحظة</label><input class="input" name="note" value="{{ f.get('note', '') }}" maxlength="500"></div>
+  {% include 'partials/op_confirm.html' %}
+  <button class="btn btn-block text-white" :class="kind === 'buy' ? 'bg-buy' : 'bg-sell'" :disabled="submitting">
+    <span x-text="kind === 'buy' ? 'تنفيذ الشراء' : 'تنفيذ البيع'">تنفيذ</span>
+  </button>
+</form>
+{% endblock %}
+
+{% block filters %}
+<select name="client_id" class="input input-sm">
+  <option value="">كل العملاء</option>
+  {% for c in clients %}<option value="{{ c.id }}" {{ 'selected' if filters.get('client_id')|int == c.id }}>{{ c.name }}</option>{% endfor %}
+</select>
+<select name="kind" class="input input-sm">
+  <option value="">كل الأنواع</option>
+  <option value="buy" {{ 'selected' if filters.get('kind') == 'buy' }}>شراء</option>
+  <option value="sell" {{ 'selected' if filters.get('kind') == 'sell' }}>بيع</option>
+</select>
+{% endblock %}

@@ -1,0 +1,51 @@
+{# قالب أساسي للـ PDF (WeasyPrint) — ونفسه بيشتغل كصفحة HTML للطباعة إذا WeasyPrint مش متوفر #}
+{% macro font_url(name) %}{{ ('fonts/' ~ name) if for_pdf else url_for('static', filename='fonts/' ~ name) }}{% endmacro %}
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>{% block title %}{% endblock %}</title>
+<style>
+  /* بدون unicode-range: WeasyPrint بيختار الخط حرف بحرف من القائمة (عربي ثم لاتيني) */
+  @font-face { font-family: PlexAr; font-weight: 400; src: url({{ font_url('ibm-plex-sans-arabic-arabic-400-normal.woff') }}) format('woff'); }
+  @font-face { font-family: PlexAr; font-weight: 700; src: url({{ font_url('ibm-plex-sans-arabic-arabic-700-normal.woff') }}) format('woff'); }
+  @font-face { font-family: PlexLat; font-weight: 400; src: url({{ font_url('ibm-plex-sans-arabic-latin-400-normal.woff') }}) format('woff'); }
+  @font-face { font-family: PlexLat; font-weight: 700; src: url({{ font_url('ibm-plex-sans-arabic-latin-700-normal.woff') }}) format('woff'); }
+  @font-face { font-family: PlexMono; font-weight: 400; src: url({{ font_url('ibm-plex-mono-latin-400-normal.woff') }}) format('woff'); }
+  @font-face { font-family: PlexMono; font-weight: 700; src: url({{ font_url('ibm-plex-mono-latin-600-normal.woff') }}) format('woff'); }
+  @page { size: A4; margin: 16mm 14mm 18mm;
+    @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font-family: PlexAr, PlexLat; font-size: 8.5pt; color: #888; } }
+  * { box-sizing: border-box; }
+  body { font-family: PlexAr, PlexLat, sans-serif; font-size: 10pt; color: #1c1e1d; margin: 0; line-height: 1.5; }
+  .num { font-family: PlexMono, PlexLat, monospace; direction: ltr; unicode-bidi: isolate; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0b6e55; padding-bottom: 10px; margin-bottom: 14px; }
+  .head .office { font-size: 15pt; font-weight: 700; }
+  .head .brand { font-size: 8.5pt; color: #888; direction: ltr; }
+  .title { font-size: 13pt; font-weight: 700; color: #0b6e55; text-align: left; }
+  .muted { color: #777; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  th { background: #f2f0ea; font-weight: 700; font-size: 8.8pt; text-align: right; padding: 6px 7px; border-bottom: 1px solid #ddd; }
+  td { padding: 5.5px 7px; border-bottom: 1px solid #eee; vertical-align: top; font-size: 9.2pt; }
+  tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  .end { text-align: left; }
+  .pos { color: #0b7a57; } .neg { color: #c0392b; }
+  h3 { font-size: 11pt; margin: 18px 0 4px; }
+  .box { border: 1px solid #e3dfd3; border-radius: 8px; padding: 10px 12px; background: #faf9f5; }
+  .noprint { margin: 14px auto; text-align: center; }
+  .noprint button { font-family: PlexAr, PlexLat; padding: 8px 18px; border-radius: 8px; border: 0; background: #0b6e55; color: #fff; cursor: pointer; }
+  @media print { .noprint { display: none; } }
+  {% if not for_pdf %}body { max-width: 800px; margin: 0 auto; padding: 20px; }{% endif %}
+  {% block style %}{% endblock %}
+</style>
+</head>
+<body>
+{% if not for_pdf %}<div class="noprint"><button data-print>طباعة / حفظ PDF</button></div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endif %}
+<div class="head">
+  <div><div class="office">{{ office_name }}</div><div class="brand">Exchange-Accounting</div></div>
+  <div class="title">{% block heading %}{% endblock %}</div>
+</div>
+{% block content %}{% endblock %}
+</body>
+</html>

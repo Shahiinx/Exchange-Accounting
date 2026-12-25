@@ -1,0 +1,35 @@
+{# جدول عمليات: ops، compact (بدون عمود الحذف) #}
+{% from '_macros.html' import icon, kind_tag, empty %}
+{% if ops %}
+<table class="tbl">
+  <thead><tr><th>الإشاري / التاريخ</th><th>النوع</th><th>العميل / الخزينة</th><th>المبلغ</th><th>التفاصيل</th><th></th></tr></thead>
+  <tbody>
+  {% for op in ops %}
+  <tr>
+    <td class="whitespace-nowrap"><a class="ref hover:underline" href="{{ url_for('operations.receipt', op_id=op.id) }}">{{ op.reference_no }}</a><div class="sub num">{{ op.date|dt }}</div></td>
+    <td>{{ kind_tag(op.kind) }}</td>
+    <td><div class="font-semibold">{{ op.client.name if op.client else '—' }}</div><div class="sub">{{ op.vault_label }}</div></td>
+    <td class="whitespace-nowrap"><span class="num font-semibold">{{ op.amount|money }}</span> <span class="num text-[11.5px] text-muted">{{ op.currency }}</span></td>
+    <td class="whitespace-nowrap">
+      {% if op.kind in ('buy', 'sell') %}
+        <span class="num">{{ op.equiv_amount|money }}</span> <span class="num text-[11.5px] text-muted">{{ op.equiv_currency }}</span>
+        <div class="sub">بسعر <span class="num">{{ op.rate|money(6) }}</span></div>
+      {% elif op.kind == 'transfer' %}
+        {% if op.commission_amount %}<span class="text-muted">عمولة {{ op.commission_type }}:</span> <span class="num">{{ op.commission_amount|money }} {{ op.commission_currency }}</span>{% else %}<span class="text-muted">بدون عمولة</span>{% endif %}
+      {% else %}<span class="text-muted">{{ op.note|truncate(40) }}</span>{% endif %}
+    </td>
+    <td class="whitespace-nowrap text-end">
+      <a class="btn btn-ghost btn-xs" href="{{ url_for('operations.receipt', op_id=op.id) }}" title="الإيصال">{{ icon('receipt', '!h-4 !w-4') }}</a>
+      {% if current_user.is_admin and not compact %}
+      <form method="post" action="{{ url_for('operations.delete', op_id=op.id) }}" class="inline" data-confirm="حذف العملية {{ op.reference_no }}؟ سيتم تصحيح الأرصدة تلقائياً.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <button class="btn btn-danger btn-xs" title="حذف">{{ icon('trash', '!h-4 !w-4') }}</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}{{ empty('لا توجد عمليات') }}{% endif %}

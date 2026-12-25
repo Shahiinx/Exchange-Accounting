@@ -1,0 +1,13 @@
+{% extends 'pdf/_base.html' %}
+{% block title %}{{ op.title }} {{ op.reference_no }}{% endblock %}
+{% block heading %}{{ op.title }}{% endblock %}
+{% block style %}
+  .receipt { width: 120mm; margin: 8mm 31mm 0 0; /* margin:auto بيتحسب غلط بـ RTL عند WeasyPrint — 182mm عرض الصفحة */ border: 1px solid #e3dfd3; border-radius: 10px; padding: 16px 18px; }
+  .r-hd { text-align: center; border-bottom: 2px dashed #ccc; padding-bottom: 10px; margin-bottom: 8px; }
+  .r-row { display: flex; justify-content: space-between; padding: 4px 0; }
+  .r-row > span:first-child { color: #666; }
+  .r-total { border-top: 2px dashed #ccc; margin-top: 6px; padding-top: 8px; font-size: 12pt; font-weight: 700; }
+  .r-sign { display: flex; justify-content: space-between; margin-top: 26px; font-size: 9pt; color: #666; }
+  .r-sign div { border-top: 1px solid #999; padding-top: 4px; width: 42%; text-align: center; }
+{% endblock %}
+{% block content %}{% include 'partials/receipt_body.html' %}{% endblock %}
