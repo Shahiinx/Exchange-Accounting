@@ -46,11 +46,11 @@
     <td>{{ op.kind_label }}</td>
     <td>
       {% if op.kind in ('buy', 'sell') %}<span class="num">{{ op.amount|money }} {{ op.currency }}</span> بسعر <span class="num">{{ op.rate|money(6) }}</span>
-      {% elif op.kind == 'transfer' %}{{ op.vault_label }}{% if op.commission_amount %} — عمولة {{ op.commission_type }} <span class="num">{{ op.commission_amount|money }} {{ op.commission_currency }}</span>{% endif %}
+      {% elif op.kind == 'transfer' %}بدل <b class="num">{{ op.amount|money }} {{ op.currency }}</b> — {{ op.vault_label }}{% if op.commission_amount %}<div>عمولة {{ op.commission_type }} <span class="num">{{ op.commission_amount|money }} {{ op.commission_currency }}</span></div>{% endif %}
       {% else %}{{ op.vault.name }}{% endif %}
       {% if op.note %}<div class="muted">{{ op.note }}</div>{% endif %}
     </td>
-    <td class="end">{{ eff(r.effects) }}</td>
+    <td class="end">{% if op.kind == 'transfer' %}<div class="muted">بدل <span class="num">{{ op.amount|money(2) }} {{ op.currency }}</span></div>{% endif %}{{ eff(r.effects) }}</td>
   </tr>
   {% else %}<tr><td colspan="5" class="muted">لا توجد حركات بهذه الفترة</td></tr>{% endfor %}
   </tbody>

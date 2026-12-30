@@ -77,11 +77,15 @@
       <td>{{ kind_tag(op.kind) }}</td>
       <td>
         {% if op.kind in ('buy', 'sell') %}<span class="num">{{ op.amount|money }} {{ op.currency }}</span> × <span class="num">{{ op.rate|money(6) }}</span>
-        {% elif op.kind == 'transfer' %}{{ op.vault_label }}{% if op.commission_amount %} · عمولة {{ op.commission_type }}{% endif %}
+        {% elif op.kind == 'transfer' %}<b class="num">{{ op.amount|money }} {{ op.currency }}</b> · {{ op.vault_label }}
+          {% if op.commission_amount %}<div class="sub">عمولة {{ op.commission_type }}: <span class="num">{{ op.commission_amount|money }} {{ op.commission_currency }}</span></div>{% endif %}
         {% else %}{{ op.vault.name }}{% endif %}
         {% if op.note %}<div class="sub">{{ op.note }}</div>{% endif %}
       </td>
-      <td>{{ chips(r.effects) }}</td>
+      <td>{% if op.kind == 'transfer' %}
+        <div class="mb-1"><span class="tag tag-transfer">بدل <span class="num">{{ op.amount|money(2) }} {{ op.currency }}</span></span></div>
+        {% if r.effects %}{{ chips(r.effects) }}{% else %}<span class="sub">بدون فرق على الرصيد</span>{% endif %}
+      {% else %}{{ chips(r.effects) }}{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>
