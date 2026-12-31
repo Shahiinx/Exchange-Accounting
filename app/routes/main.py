@@ -5,6 +5,7 @@ from flask_login import login_required
 from sqlalchemy import func
 
 from ..extensions import db
+from ..office import office
 from ..ledger import rates, to_usd, usd_total, vault_balances
 from ..models import Client, Operation, Vault
 from ..utils import ZERO, day_bounds_utc, local_today
@@ -70,7 +71,7 @@ def dashboard():
 @bp.get('/manifest.webmanifest')
 def manifest():
     data = {
-        'name': f"Exchange-Accounting — {current_app.config['OFFICE_NAME']}",
+        'name': f"Exchange-Accounting — {office().office_name}",
         'short_name': 'Exchange',
         'lang': 'ar', 'dir': 'rtl',
         'start_url': '/', 'scope': '/', 'display': 'standalone',

@@ -6,6 +6,7 @@ from flask_login import login_required
 from sqlalchemy import func
 
 from ..extensions import db
+from ..office import office
 from ..ledger import (average_rate, client_balances, client_vault_balances, op_effects, rates, to_usd,
                       usd_total)
 from ..models import Client, Operation, Vault
@@ -36,7 +37,7 @@ def clients_summary(q='', show=None):
         data = [d for d in data if d['usd'] < 0]
     elif show == 'creditors':
         data = [d for d in data if d['usd'] > 0]
-    base, local = current_app.config['BASE_CURRENCY'], current_app.config['LOCAL_CURRENCY']
+    base, local = office().base_currency, office().local_currency
     codes = sorted({code for d in data for code in d['balances']},
                    key=lambda x: (x != base, x != local, x))
     return data, codes
@@ -70,7 +71,7 @@ def build_statement(client, date_from=None, date_to=None):
                           'avg': average_rate(b)})
     per_vault.sort(key=lambda x: x['name'])
 
-    codes = sorted(set(closing) | set(opening), key=lambda c: (c != current_app.config['BASE_CURRENCY'], c))
+    codes = sorted(set(closing) | set(opening), key=lambda c: (c != office().base_currency, c))
     summary = [{'code': c, 'name': rate_map[c].name if c in rate_map else c,
                 'opening': opening.get(c, 0), 'closing': closing.get(c, 0),
                 'usd': to_usd(closing.get(c, 0), c, rate_map)} for c in codes]
@@ -115,8 +116,8 @@ def statement_share(cid):
     token = make_share_token({'t': 'st', 'id': c.id, 'f': f.isoformat() if f else None,
                               't2': t.isoformat() if t else None})
     url = url_for('reports.shared', token=token, _external=True)
-    office = current_app.config['OFFICE_NAME']
-    text = f'كشف حساب {c.name} — {office}\n{url}'
+    office_name = office().office_name
+    text = f'كشف حساب {c.name} — {office_name}\n{url}'
     phone = whatsapp_number(c.phone)
     audit('share', 'statement', c.id, f'مشاركة كشف {c.name}')
     db.session.commit()

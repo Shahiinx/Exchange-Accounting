@@ -1,0 +1,36 @@
+{% extends 'layout.html' %}
+{% from '_macros.html' import icon %}
+{% block title %}إعدادات المكتب{% endblock %}
+{% block heading %}إعدادات المكتب{% endblock %}
+{% block subheading %}الاسم والعملة والتوقيت — لكل مكتب إعداداته{% endblock %}
+{% block content %}
+{% set v = form if form else {} %}
+<form method="post" class="card mx-auto max-w-xl space-y-4 p-5">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div><label class="label" for="office_name">اسم المكتب</label>
+    <input class="input" id="office_name" name="office_name" value="{{ v.get('office_name', row.office_name) }}" maxlength="120" required>
+    <div class="hint">بيطلع بالقائمة والإيصالات والكشوف.</div></div>
+  <div class="grid grid-cols-2 gap-3">
+    <div><label class="label" for="local_currency">العملة المحلية</label>
+      <select class="input" id="local_currency" name="local_currency">
+        {% for c in currencies %}<option value="{{ c.code }}" {{ 'selected' if c.code == v.get('local_currency', row.local_currency) }}>{{ c.code }} — {{ c.name }}</option>{% endfor %}
+      </select>
+      <div class="hint">الصرافة بتكون مقابلها، والمتوسط بيتحسب فيها.</div></div>
+    <div><label class="label" for="base_currency">عملة التقييم</label>
+      <select class="input" id="base_currency" name="base_currency">
+        {% for c in currencies %}<option value="{{ c.code }}" {{ 'selected' if c.code == v.get('base_currency', row.base_currency) }}>{{ c.code }} — {{ c.name }}</option>{% endfor %}
+      </select>
+      <div class="hint">الأسعار والصافي بتنحسب فيها. إذا غيّرتها، الأسعار بتتحوّل لحالها.</div></div>
+  </div>
+  <div class="grid grid-cols-2 gap-3">
+    <div><label class="label" for="timezone">المنطقة الزمنية</label>
+      <input class="input num" id="timezone" name="timezone" list="tz-list" value="{{ v.get('timezone', row.timezone) }}" maxlength="60" required style="text-align:right">
+      <datalist id="tz-list">{% for t in timezones %}<option value="{{ t }}">{% endfor %}</datalist></div>
+    <div><label class="label" for="phone_country_code">مفتاح الدولة للواتساب</label>
+      <input class="input num" id="phone_country_code" name="phone_country_code" value="{{ v.get('phone_country_code', row.phone_country_code) }}" inputmode="numeric" maxlength="6" required style="text-align:right">
+      <div class="hint">218 ليبيا · 20 مصر · 963 سوريا · 90 تركيا</div></div>
+  </div>
+  <p class="hint">العملة المطلوبة مش بالقائمة؟ ضيفها أول من <a class="text-accent" href="{{ url_for('settings.currencies') }}">العملات والأسعار</a>.</p>
+  <button class="btn btn-primary">{{ icon('check') }}حفظ</button>
+</form>
+{% endblock %}

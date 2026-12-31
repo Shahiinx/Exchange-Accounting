@@ -12,8 +12,8 @@
   <div class="card p-5">
     <div class="flex flex-wrap items-start gap-4">
       <div>
-        <div class="text-[12.5px] text-muted">الصافي بالدولار {% if st.date_to %}حتى {{ st.date_to.strftime('%Y/%m/%d') }}{% endif %}</div>
-        <div class="num mt-1 text-[30px] font-bold {{ st.total_usd|sign }}" style="text-align:right">{{ st.total_usd|money(2) }} $</div>
+        <div class="text-[12.5px] text-muted">الصافي بـ{{ BASE }} {% if st.date_to %}حتى {{ st.date_to.strftime('%Y/%m/%d') }}{% endif %}</div>
+        <div class="num mt-1 text-[30px] font-bold {{ st.total_usd|sign }}" style="text-align:right">{{ st.total_usd|money(2) }} {{ BASE }}</div>
         <div class="text-[13px] text-ink2">{{ net_label(st.total_usd) }}</div>
       </div>
       {% if st.avg %}
@@ -35,7 +35,7 @@
       <div class="rounded-xl border border-line bg-surface2 px-3.5 py-3">
         <div class="text-xs text-muted"><span class="num">{{ s.code }}</span> · {{ s.name }}</div>
         <div class="num mt-0.5 text-[17px] font-bold {{ s.closing|sign }}" style="text-align:right">{{ s.closing|money(3) }}</div>
-        <div class="sub">{{ net_label(s.closing) }} · ≈ {{ s.usd|money(2) }} $</div>
+        <div class="sub">{{ net_label(s.closing) }} · ≈ {{ s.usd|money(2) }} {{ BASE }}</div>
         {% if st.date_from %}<div class="sub">افتتاحي: <span class="num">{{ s.opening|money(3) }}</span></div>{% endif %}
       </div>
       {% else %}<div class="col-span-full text-muted">لا توجد أرصدة</div>{% endfor %}
@@ -59,7 +59,7 @@
 <div class="card mt-4">
   <div class="card-hd"><div class="card-title">{{ icon('vault') }}الرصيد حسب الخزينة</div></div>
   <div class="overflow-x-auto"><table class="tbl">
-    <thead><tr><th>الخزينة</th><th>الأرصدة</th><th class="text-end">المتوسط</th><th class="text-end">بالدولار</th></tr></thead>
+    <thead><tr><th>الخزينة</th><th>الأرصدة</th><th class="text-end">المتوسط</th><th class="text-end">بـ{{ BASE }}</th></tr></thead>
     <tbody>{% for v in st.per_vault %}<tr><td class="font-semibold">{{ v.name }}</td><td>{{ chips(v.balances) }}</td><td class="text-end">{{ avg_cell(v.avg) }}</td><td class="text-end num {{ v.usd|sign }}">{{ v.usd|money(2) }}</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>

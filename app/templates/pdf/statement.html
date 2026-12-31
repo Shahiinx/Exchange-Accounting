@@ -16,14 +16,14 @@
 </table>
 
 <div class="box">
-  <b>الصافي بالدولار:</b> <span class="num {{ st.total_usd|sign }}" style="font-weight:700;font-size:12pt">{{ st.total_usd|money(2) }} $</span>
+  <b>الصافي بـ{{ BASE }}:</b> <span class="num {{ st.total_usd|sign }}" style="font-weight:700;font-size:12pt">{{ st.total_usd|money(2) }} {{ BASE }}</span>
   <span class="muted">— {% if st.total_usd > 0 %}له عندنا{% elif st.total_usd < 0 %}عليه لنا{% else %}متوازن{% endif %}</span>
   {% if st.avg %}<span style="margin-right:18px"><b>{{ st.avg.label }}:</b> <span class="num" style="font-weight:700;color:#a8741a">{{ st.avg.value|money(4) }}</span> <span class="muted">{{ LOCAL }}/{{ BASE }}</span></span>{% endif %}
 </div>
 
 <h3>ملخص الأرصدة</h3>
 <table>
-  <thead><tr><th>العملة</th>{% if st.date_from %}<th class="end">رصيد افتتاحي</th>{% endif %}<th class="end">الرصيد الختامي</th><th>الحالة</th><th class="end">بالدولار</th></tr></thead>
+  <thead><tr><th>العملة</th>{% if st.date_from %}<th class="end">رصيد افتتاحي</th>{% endif %}<th class="end">الرصيد الختامي</th><th>الحالة</th><th class="end">بـ{{ BASE }}</th></tr></thead>
   <tbody>
   {% for s in st.summary %}
   <tr><td><b class="num">{{ s.code }}</b> {{ s.name }}</td>

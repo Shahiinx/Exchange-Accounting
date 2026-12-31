@@ -7,6 +7,7 @@ from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
+from ..office import office
 from ..ledger import next_reference_no, rates
 from ..models import Client, Currency, Operation, User, Vault
 from ..pdf import make_share_token, pdf_response
@@ -88,7 +89,7 @@ def _currency(code, label='العملة'):
 
 
 def build_operation(page, f):
-    local = current_app.config['LOCAL_CURRENCY']
+    local = office().local_currency
     note = (f.get('note') or '').strip()[:1000]
     if page == 'exchange':
         kind = f.get('kind')
@@ -226,7 +227,7 @@ def receipt_share(op_id):
     op = _op_or_404(op_id)
     token = make_share_token({'t': 'op', 'id': op.id})
     url = url_for('reports.shared', token=token, _external=True)
-    text = f"{op.title} رقم {op.reference_no} — {current_app.config['OFFICE_NAME']}\n{url}"
+    text = f"{op.title} رقم {op.reference_no} — {office().office_name}\n{url}"
     phone = whatsapp_number(op.client.phone) if op.client else ''
     audit('share', 'operation', op.id, f'مشاركة إيصال {op.reference_no}')
     db.session.commit()

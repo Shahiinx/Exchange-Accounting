@@ -64,7 +64,8 @@ def _load_tz(key):
 
 
 def office_tz():
-    return _load_tz(current_app.config['APP_TIMEZONE'])
+    from .office import office
+    return _load_tz(office().timezone)
 
 
 def local_now():
@@ -162,7 +163,8 @@ def whatsapp_number(phone):
         return ''
     if digits.startswith('00'):
         return digits[2:]
-    cc = current_app.config['PHONE_COUNTRY_CODE']
+    from .office import office
+    cc = office().phone_country_code
     if digits.startswith(cc):
         return digits
     if digits.startswith('0'):

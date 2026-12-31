@@ -7,6 +7,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from .config import ConfigError
 from .extensions import db
 from .models import Currency, User, Vault
+from .office import ensure_row, office
 
 DEFAULT_CURRENCIES = (
     ('USD', 'دولار أمريكي', '1', '1'),
@@ -25,6 +26,13 @@ def ensure_defaults():
             added += 1
     if not Vault.query.first():
         db.session.add_all(Vault(name=n) for n in DEFAULT_VAULTS)
+    db.session.commit()
+    ensure_row()
+    # إذا المتغير LOCAL_CURRENCY أو BASE_CURRENCY عملة مش موجودة، بتنضاف بسعر 1 والمدير بيعدّله
+    for code in {office().local_currency, office().base_currency}:
+        if not Currency.query.filter_by(code=code).first():
+            db.session.add(Currency(code=code, name=code, buy_rate=Decimal(1), sell_rate=Decimal(1)))
+            added += 1
     db.session.commit()
     return added
 

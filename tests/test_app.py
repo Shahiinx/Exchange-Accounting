@@ -4,7 +4,8 @@ from decimal import Decimal
 
 from app.extensions import db
 from app.ledger import client_balances, vault_balances
-from app.models import AuditLog, Operation, User
+from app.models import AuditLog, Currency, Operation, User
+from tests.conftest import login
 from app.pdf import make_share_token
 
 
@@ -404,3 +405,65 @@ def test_first_run_setup_page(app):
 def test_health_endpoint(app):
     r = app.test_client().get('/health')
     assert r.status_code == 200 and r.get_json()['status'] == 'ok'
+
+
+# ─── إعدادات المكتب: كل زبون بعملته ومنطقته ──────────────────────────────────────
+
+def _office_post(c, **kw):
+    data = {'office_name': 'مكتب النيل', 'local_currency': 'LYD', 'base_currency': 'USD',
+            'timezone': 'Africa/Cairo', 'phone_country_code': '20'}
+    data.update(kw)
+    return c.post('/settings/office', data=data)
+
+
+def test_office_settings_admin_only(app):
+    assert login(app, 'teller').get('/settings/office').status_code == 403
+    assert login(app, 'boss').get('/settings/office').status_code == 200
+
+
+def test_office_settings_change_local_currency(app):
+    from app.ledger import average_rate
+    from app.office import office
+    from app.utils import whatsapp_number
+    c = login(app, 'boss')
+    with app.app_context():
+        db.session.add(Currency(code='EGP', name='جنيه', buy_rate=Decimal('0.02'), sell_rate=Decimal('0.021')))
+        db.session.commit()
+    assert _office_post(c, local_currency='EGP').status_code == 302
+    with app.test_request_context():
+        o = office()
+        assert (o.office_name, o.local_currency, o.timezone, o.phone_country_code) == \
+            ('مكتب النيل', 'EGP', 'Africa/Cairo', '20')
+        # المتوسط صار بالجنيه، وواتساب بمفتاح مصر
+        assert average_rate({'USD': Decimal(100), 'EGP': Decimal(-5000)})['value'] == Decimal(50)
+        assert whatsapp_number('01012345678') == '201012345678'
+    page = c.get('/exchange').get_data(as_text=True)
+    assert 'مكتب النيل' in page and 'EGP' in page
+
+
+def test_office_settings_base_change_rescales_rates(app):
+    c = login(app, 'boss')
+    assert _office_post(c, base_currency='EUR', timezone='Africa/Tripoli').status_code == 302
+    with app.app_context():
+        rates = {x.code: x.buy_rate for x in Currency.query.all()}
+    # قبل: USD=1, LYD=0.2, EUR=1.1 (بالدولار) → بعد: باليورو
+    assert rates['EUR'] == 1
+    assert rates['USD'] == Decimal('0.909091')
+    assert rates['LYD'] == Decimal('0.181818')
+
+
+def test_office_settings_validation(app):
+    c = login(app, 'boss')
+    assert _office_post(c, base_currency='LYD').status_code == 422           # نفس العملة
+    assert _office_post(c, timezone='Mars/Olympus').status_code == 422      # منطقة مش معروفة
+    assert _office_post(c, local_currency='XXX').status_code == 422         # عملة مش معرّفة
+
+
+def test_local_and_base_currency_cannot_be_deleted(app):
+    c = login(app, 'boss')
+    _office_post(c, local_currency='EUR', base_currency='USD', timezone='Africa/Tripoli')
+    with app.app_context():
+        eur = Currency.query.filter_by(code='EUR').first().code
+    c.post(f'/settings/currencies/{eur}/delete', data={'confirm_password': 'password123'})
+    with app.app_context():
+        assert Currency.query.filter_by(code='EUR').first() is not None

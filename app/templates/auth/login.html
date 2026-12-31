@@ -11,11 +11,11 @@
       <div><div class="text-lg font-bold" dir="ltr">Exchange-Accounting</div><div class="text-xs text-[#9fb2aa]">نظام محاسبة مكتب الصرافة</div></div>
     </div>
     <div>
-      <div class="max-w-md text-[40px] font-bold leading-snug tracking-tight">كل دينار في مكانه،<br>و<span class="text-[#e6bd68]">كل حساب</span> متوازن.</div>
+      <div class="max-w-md text-[40px] font-bold leading-snug tracking-tight">كل مبلغ في مكانه،<br>و<span class="text-[#e6bd68]">كل حساب</span> متوازن.</div>
       <p class="mt-4 max-w-md text-[#aebdb6]">صفقات الصرافة، القبض والصرف، البدل بين الخزائن، وكشوف حساب العملاء بصيغة PDF جاهزة للمشاركة على واتساب.</p>
     </div>
     <div class="flex flex-wrap gap-2.5 font-mono text-xs">
-      {% for p in ['USD / LYD', 'EUR / LYD', 'TRY / LYD', 'EGP / LYD'] %}<span class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5">{{ p }}</span>{% endfor %}
+      {% for p in ['USD', 'EUR', 'GBP', 'TRY']|reject('equalto', LOCAL) %}<span class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5">{{ p }} / {{ LOCAL }}</span>{% endfor %}
     </div>
   </section>
 

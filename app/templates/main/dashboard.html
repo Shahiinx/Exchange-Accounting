@@ -7,7 +7,7 @@
 <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
   <div class="kpi col-span-2 lg:col-span-1" style="background-image: radial-gradient(120% 140% at 100% 0%, rgb(var(--c-accent) / .16), transparent 60%)">
     <div class="kpi-label">{{ icon('vault', '!h-4 !w-4') }}إجمالي قيمة الخزائن</div>
-    <div class="kpi-value text-accent"><span class="num">{{ total_usd|money(2) }}</span> <small class="text-[13px] font-medium text-muted">USD</small></div>
+    <div class="kpi-value text-accent"><span class="num">{{ total_usd|money(2) }}</span> <small class="text-[13px] font-medium text-muted">{{ BASE }}</small></div>
     <div class="sub">{{ vaults|length }} خزائن، بأسعار الشراء الحالية</div>
   </div>
   <div class="kpi">
@@ -58,7 +58,7 @@
     <div class="card-hd"><div class="card-title">{{ icon('coin') }}إجمالي كل عملة بالخزائن</div></div>
     {% if totals %}
     <div class="overflow-x-auto"><table class="tbl">
-      <thead><tr><th>العملة</th><th class="text-end">الإجمالي</th><th class="text-end">بالدولار</th></tr></thead>
+      <thead><tr><th>العملة</th><th class="text-end">الإجمالي</th><th class="text-end">بـ{{ BASE }}</th></tr></thead>
       <tbody>{% for code, bal, usd in totals %}
         <tr><td><b class="num">{{ code }}</b></td>
           <td class="text-end num font-semibold {{ 'neg' if bal < 0 }}">{{ bal|money(2) }}</td>

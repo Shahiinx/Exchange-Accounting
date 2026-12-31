@@ -124,11 +124,13 @@ def register_template_helpers(app):
 
     @app.context_processor
     def inject():
+        from .office import office
+        o = office()
         ctx = {
-            'office_name': app.config['OFFICE_NAME'],
+            'office_name': o.office_name,
             'asset_v': ASSET_VERSION,
-            'LOCAL': app.config['LOCAL_CURRENCY'],
-            'BASE': app.config['BASE_CURRENCY'],
+            'LOCAL': o.local_currency,
+            'BASE': o.base_currency,
             'KINDS': Operation.KINDS,
             'today': local_today,
         }

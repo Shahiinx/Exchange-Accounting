@@ -7,6 +7,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import func
 
 from ..extensions import db
+from ..office import office
 from ..ledger import currency_in_use, next_reference_no, vault_balances
 from ..models import Client, Currency, Operation, User, Vault
 from ..security import password_problem, password_required, safe_next
@@ -210,7 +211,7 @@ def currency_save():
     except FormError as e:
         flash(str(e), 'error')
         return redirect(url_for('settings.currencies', edit=code if code.isalpha() else None))
-    if code == current_app.config['BASE_CURRENCY']:
+    if code == office().base_currency:
         buy = sell = Decimal('1')
     c = Currency.query.filter_by(code=code).first()
     if c:
@@ -232,7 +233,7 @@ def currency_save():
 @password_required
 def currency_delete(code):
     c = Currency.query.filter_by(code=code.upper()).first() or abort(404)
-    if c.code in (current_app.config['BASE_CURRENCY'], current_app.config['LOCAL_CURRENCY']):
+    if c.code in (office().base_currency, office().local_currency):
         flash('لا يمكن حذف العملات الأساسية', 'error')
     elif currency_in_use(c.code):
         flash(f'ما بيمكن حذف {c.code} — إلها عمليات بالسجل', 'error')
@@ -248,7 +249,7 @@ def currency_delete(code):
 @admin_required
 def rates_fetch():
     try:
-        with urllib.request.urlopen(current_app.config['LIVE_RATES_URL'], timeout=8) as resp:
+        with urllib.request.urlopen(current_app.config['LIVE_RATES_URL'].format(base=office().base_currency), timeout=8) as resp:
             data = json.loads(resp.read(1_000_000).decode())
         if data.get('result') != 'success':
             raise ValueError
@@ -257,7 +258,7 @@ def rates_fetch():
         return redirect(url_for('settings.currencies'))
     currencies = Currency.query.order_by(Currency.id).all()
     market = {c.code: data['rates'][c.code] for c in currencies
-              if c.code in data.get('rates', {}) and c.code != current_app.config['BASE_CURRENCY']}
+              if c.code in data.get('rates', {}) and c.code != office().base_currency}
     return render_template('settings/currencies.html', currencies=currencies, edit=None,
                            live={'rates': market, 'updated': data.get('time_last_update_utc', '')})
 
@@ -275,7 +276,7 @@ def rates_apply():
     changed = {}
     for c in Currency.query.all():
         raw = request.form.get(f'rate_{c.code}')
-        if not raw or c.code == current_app.config['BASE_CURRENCY']:
+        if not raw or c.code == office().base_currency:
             continue
         market = to_dec(raw, c.code, positive=True, places=Q6)
         per_unit = Decimal(1) / market
@@ -288,6 +289,76 @@ def rates_apply():
     db.session.commit()
     flash(f'تم تحديث أسعار {len(changed)} عملة', 'success')
     return redirect(url_for('settings.currencies'))
+
+
+# ═══ إعدادات المكتب ══════════════════════════════════════════════════════════
+# كل زبون بيضبط اسمه وعملته ومنطقته الزمنية من هون، بدون تعديل الكود.
+
+COMMON_TIMEZONES = (
+    'Africa/Tripoli', 'Africa/Cairo', 'Africa/Tunis', 'Africa/Algiers', 'Africa/Casablanca', 'Africa/Khartoum',
+    'Asia/Damascus', 'Asia/Beirut', 'Asia/Amman', 'Asia/Baghdad', 'Asia/Riyadh', 'Asia/Kuwait', 'Asia/Qatar',
+    'Asia/Dubai', 'Asia/Muscat', 'Asia/Aden', 'Asia/Jerusalem', 'Europe/Istanbul', 'Europe/London',
+    'Europe/Berlin', 'America/New_York', 'UTC',
+)
+
+
+@bp.route('/office', methods=['GET', 'POST'])
+@admin_required
+def office_settings():
+    from ..models import OfficeSettings
+    from ..office import ensure_row, forget
+    from ..utils import _load_tz
+    ensure_row()
+    row = db.session.get(OfficeSettings, 1)
+    currencies = Currency.query.order_by(Currency.id).all()
+    if request.method == 'POST':
+        f = request.form
+        codes = {c.code: c for c in currencies}
+        try:
+            name = (f.get('office_name') or '').strip()[:120]
+            if not name:
+                raise FormError('اكتب اسم المكتب')
+            local, base = (f.get('local_currency') or '').upper(), (f.get('base_currency') or '').upper()
+            if local not in codes or base not in codes:
+                raise FormError('اختر العملة من القائمة')
+            if local == base:
+                raise FormError('العملة المحلية وعملة التقييم لازم يكونوا مختلفين')
+            tz = (f.get('timezone') or '').strip()[:60]
+            try:
+                from zoneinfo import ZoneInfo
+                ZoneInfo(tz)
+            except Exception:
+                raise FormError('المنطقة الزمنية مش معروفة. اختر من القائمة (مثل Africa/Cairo)') from None
+            cc = ''.join(ch for ch in (f.get('phone_country_code') or '') if ch.isdigit())[:6]
+            if not cc:
+                raise FormError('اكتب مفتاح الدولة (مثل 218 أو 20 أو 963)')
+        except FormError as e:
+            flash(str(e), 'error')
+            return render_template('settings/office.html', row=row, currencies=currencies, form=f,
+                                   timezones=COMMON_TIMEZONES), 422
+
+        before = {k: getattr(row, k) for k in ('office_name', 'local_currency', 'base_currency', 'timezone',
+                                               'phone_country_code')}
+        if base != row.base_currency:
+            # الأسعار محفوظة "كم من عملة التقييم بتساوي الوحدة" — منحوّلها للعملة الجديدة
+            nb = codes[base]
+            buy_div, sell_div = nb.buy_rate, nb.sell_rate
+            for c in currencies:
+                c.buy_rate = (c.buy_rate / buy_div).quantize(Q6)
+                c.sell_rate = (c.sell_rate / sell_div).quantize(Q6)
+            nb.buy_rate = nb.sell_rate = Decimal(1)
+        row.office_name, row.local_currency, row.base_currency = name, local, base
+        row.timezone, row.phone_country_code = tz, cc
+        _load_tz.cache_clear()
+        audit('update', 'settings', 1, 'تعديل إعدادات المكتب', before=before,
+              after={k: getattr(row, k) for k in before})
+        db.session.commit()
+        forget()
+        flash('تم حفظ الإعدادات' + (' — وتحوّلت الأسعار لعملة التقييم الجديدة' if before['base_currency'] != base else ''),
+              'success')
+        return redirect(url_for('settings.office_settings'))
+    return render_template('settings/office.html', row=row, currencies=currencies, form={},
+                           timezones=COMMON_TIMEZONES)
 
 
 # ═══ المستخدمون ══════════════════════════════════════════════════════════════

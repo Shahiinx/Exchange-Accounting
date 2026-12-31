@@ -29,6 +29,7 @@
       {{ nav('settings.currencies', 'العملات والأسعار', 'coin', 'settings.currenc') }}
       {% if current_user.is_admin %}
       <div class="nav-label">الإدارة</div>
+      {{ nav('settings.office_settings', 'إعدادات المكتب', 'globe', 'settings.office') }}
       {{ nav('settings.users', 'المستخدمون', 'users', 'settings.user') }}
       {{ nav('audit_log.index', 'سجل العمليات', 'activity', 'audit_log.') }}
       {% endif %}
@@ -92,6 +93,7 @@
       <a href="{{ url_for('settings.vaults') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('vault') }}الخزائن</a>
       <a href="{{ url_for('settings.currencies') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('coin') }}العملات</a>
       {% if current_user.is_admin %}
+      <a href="{{ url_for('settings.office_settings') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('globe') }}الإعدادات</a>
       <a href="{{ url_for('settings.users') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('shield') }}المستخدمون</a>
       <a href="{{ url_for('audit_log.index') }}" class="flex flex-col items-center gap-1 rounded-xl bg-surface2 p-3">{{ icon('activity') }}السجل</a>
       {% endif %}

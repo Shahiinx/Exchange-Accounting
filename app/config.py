@@ -64,8 +64,9 @@ class Config:
 
     OFFICE_NAME = os.environ.get('OFFICE_NAME', 'مكتب الصرافة')
     APP_TIMEZONE = os.environ.get('APP_TIMEZONE', 'Africa/Tripoli')
-    LOCAL_CURRENCY = 'LYD'
-    BASE_CURRENCY = 'USD'
+    # قيم أولية بس — بعدها بتتغيّر من صفحة الإعدادات (app/office.py)
+    LOCAL_CURRENCY = os.environ.get('LOCAL_CURRENCY', 'LYD').strip().upper() or 'LYD'
+    BASE_CURRENCY = os.environ.get('BASE_CURRENCY', 'USD').strip().upper() or 'USD'
     # رمز الدولة لتحويل أرقام الهواتف المحلية (09x...) لصيغة واتساب الدولية
     PHONE_COUNTRY_CODE = os.environ.get('PHONE_COUNTRY_CODE', '218')
 
@@ -79,7 +80,7 @@ class Config:
     LOGIN_MAX_PER_IP = int(os.environ.get('LOGIN_MAX_PER_IP', 20))         # لكل IP مهما كان المستخدم
     LOGIN_LOCK_SECONDS = int(os.environ.get('LOGIN_LOCK_SECONDS', 900))
 
-    LIVE_RATES_URL = 'https://open.er-api.com/v6/latest/USD'
+    LIVE_RATES_URL = 'https://open.er-api.com/v6/latest/{base}'
     PAGE_SIZE = 50
 
 

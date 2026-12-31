@@ -7,11 +7,11 @@
 from collections import defaultdict
 from decimal import Decimal
 
-from flask import current_app
 from sqlalchemy import and_, case, func, select, union_all, update
 from sqlalchemy.exc import IntegrityError
 
 from .extensions import db
+from .office import office
 from .models import Currency, Operation as O, RefCounter
 from .utils import ZERO, Q3, day_bounds_utc, local_today
 
@@ -118,7 +118,7 @@ def rates():
 
 
 def to_usd(amount, code, rate_map):
-    if code == current_app.config['BASE_CURRENCY']:
+    if code == office().base_currency:
         return Decimal(amount)
     c = rate_map.get(code)
     return (Decimal(amount) * c.buy_rate) if c else ZERO
@@ -182,8 +182,8 @@ def average_rate(balances):
     """المتوسط (نفس منطق النظام القديم): |صافي الدينار ÷ صافي الدولار|.
     إذا الإشارتين متعاكستين (مثلاً له دولار وعليه دينار) فهو "متوسط السعر" اللي
     انحسبت فيه صفقاته المفتوحة. إذا نفس الإشارة فهو مجرد "نسبة LYD/USD"."""
-    local = current_app.config['LOCAL_CURRENCY']
-    base = current_app.config['BASE_CURRENCY']
+    local = office().local_currency
+    base = office().base_currency
     usd = Decimal(balances.get(base, 0) or 0)
     lyd = Decimal(balances.get(local, 0) or 0)
     if not usd or not lyd:

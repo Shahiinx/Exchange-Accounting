@@ -172,6 +172,19 @@ class Operation(db.Model):
         return self.vault.name
 
 
+class OfficeSettings(db.Model):
+    """إعدادات المكتب — صف واحد (id=1). كل زبون بيضبطها من صفحة الإعدادات بدون تعديل الكود.
+    أول قيم بتنوخد من متغيرات البيئة (OFFICE_NAME، APP_TIMEZONE، PHONE_COUNTRY_CODE)."""
+    __tablename__ = 'office_settings'
+    id = db.Column(db.Integer, primary_key=True)
+    office_name = db.Column(db.String(120), nullable=False)
+    local_currency = db.Column(db.String(10), nullable=False)   # العملة المحلية: مقابلها الصرافة والمتوسط
+    base_currency = db.Column(db.String(10), nullable=False)    # عملة التقييم: الأسعار والصافي بتنحسب فيها
+    timezone = db.Column(db.String(60), nullable=False)
+    phone_country_code = db.Column(db.String(6), nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+
 class RefCounter(db.Model):
     """عدّاد الرقم الإشاري لكل سنة."""
     __tablename__ = 'ref_counters'
