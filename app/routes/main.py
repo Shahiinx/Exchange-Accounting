@@ -101,6 +101,17 @@ def service_worker():
     return resp
 
 
+@bp.get('/health')
+@bp.get('/healthz')
+def healthz():
+    """فحص الجاهزية لـ Coolify/Docker: التطبيق شغّال وقاعدة البيانات بترد."""
+    try:
+        db.session.execute(db.text('SELECT 1'))
+    except Exception:
+        return {'status': 'db-error'}, 503
+    return {'status': 'ok'}
+
+
 @bp.get('/offline')
 def offline():
     return render_template('main/offline.html')

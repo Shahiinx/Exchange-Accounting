@@ -8,12 +8,7 @@ import click
 from .extensions import db
 from .models import Client, Currency, Operation, User, Vault, utcnow
 
-DEFAULT_CURRENCIES = (
-    ('USD', 'دولار أمريكي', '1', '1'),
-    ('LYD', 'دينار ليبي', '0.1830', '0.1838'),
-    ('EUR', 'يورو', '1.0800', '1.0840'),
-)
-DEFAULT_VAULTS = (('الخزينة الرئيسية', None), ('خزينة الفرع', None))
+from .bootstrap import DEFAULT_CURRENCIES, ensure_defaults
 
 
 def _create_admin(username, password, full_name='مدير النظام'):
@@ -33,15 +28,7 @@ def register_cli(app):
     @click.option('--no-admin', is_flag=True, help='بدون إنشاء مدير (للتشغيل التلقائي عند كل نشر)')
     def setup(no_admin):
         """العملات والخزينتين والمدير الأول — آمن للتشغيل أكثر من مرة."""
-        added = 0
-        for code, name, buy, sell in DEFAULT_CURRENCIES:
-            if not Currency.query.filter_by(code=code).first():
-                db.session.add(Currency(code=code, name=name, buy_rate=Decimal(buy), sell_rate=Decimal(sell)))
-                added += 1
-        db.session.flush()
-        if not Vault.query.first():
-            for name, codes in DEFAULT_VAULTS:
-                db.session.add(Vault(name=name))
+        added = ensure_defaults()
         if not no_admin and not User.query.filter_by(role=User.ROLE_ADMIN).first():
             username = os.environ.get('ADMIN_USERNAME') or click.prompt('اسم المستخدم للمدير', default='admin')
             password = os.environ.get('ADMIN_PASSWORD') or click.prompt(

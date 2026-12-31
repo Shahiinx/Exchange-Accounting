@@ -89,26 +89,21 @@
 | سجل العمليات | كل إضافة وتعديل وحذف ودخول مع القيم قبل وبعد وعنوان الـ IP |
 | المكتبات | مفحوصة بـ `pip-audit`، ولا ثغرات معروفة |
 
-## التشغيل المحلي (ويندوز أو لينكس أو ماك)
+## التشغيل على الكمبيوتر
 
-يُفضّل Python 3.12.
+يلزم Python 3.11 أو أحدث. **على ويندوز:** اضغط مرتين على `run.bat`. **على ماك ولينكس:**
 
-```bash
-python -m venv .venv
-.venv\Scripts\activate            # لينكس/ماك: source .venv/bin/activate
-pip install -r requirements-dev.txt
-copy .env.example .env            # لينكس/ماك: cp
-#  وحط FLASK_DEBUG=true
-
-flask --app wsgi db upgrade       # إنشاء الجداول
-flask --app wsgi setup            # العملات والخزينتين والمدير الأول
-flask --app wsgi run --debug
+```sh
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python serve.py
 ```
 
-افتح `http://localhost:5000`.
+الموقع على <http://localhost:8000>. أول تشغيل بيطلب منك تعمل حساب المدير، ولا شي ثاني لازم.
+البيانات بمجلد `instance`: انسخه لتاخد نسخة احتياطية.
 
-- **بيانات تجريبية للتطوير:** `flask --app wsgi seed-demo`. ينشئ المستخدمين admin و salem و huda، وكلمة السر لكلهم `demo12345`.
-- **على ويندوز:** WeasyPrint و psycopg و gunicorn لا تُنزّل افتراضياً، فالقاعدة تكون SQLite والـ PDF يظهر كصفحة HTML للطباعة. هذا يكفي للتطوير.
+- **بيانات تجريبية:** `flask --app wsgi seed-demo`. بتعمل المستخدمين admin و salem و huda، وكلمة السر لكلهم `demo12345`.
+- **على ويندوز:** WeasyPrint و psycopg ما بينزلوا، فالقاعدة SQLite والـ PDF بيطلع كصفحة HTML للطباعة.
 
 ## أوامر CLI خاصة بالمشروع
 
@@ -149,37 +144,38 @@ TEST_DATABASE_URL=postgresql://user:pass@localhost/test_db python -m pytest -q
 - الـ PWA والترويسات.
 - تطبيق الـ migrations على قاعدة فاضية.
 
-## النشر
+## النشر على Coolify
 
-### Docker
+1. ارفع المشروع على GitHub.
+2. في Coolify: ضيف مورد جديد من المستودع، واختر Build Pack: **Docker Compose**، والملف `/docker-compose.yaml`.
+3. في Environment Variables اكتب قيمتين بس: `APP_USERNAME` و`APP_PASSWORD` (8 أحرف أو أكثر، حروف وأرقام بدون `$` أو علامات اقتباس).
+   اختياري: `OFFICE_NAME` (اسم المكتب) و`APP_TIMEZONE`.
+4. في Domains للخدمة `web` اكتب رابطك بـ `https://`، والمنفذ الداخلي 5000.
+5. اضغط Deploy.
 
-```bash
-docker build -t exchange-accounting .
-docker run -p 8000:8000 --env-file .env exchange-accounting
-```
+- **اللي بيتعمل لحاله:** قاعدة البيانات PostgreSQL 16 وكلمة مرورها ومفتاح الجلسات. قيم `SERVICE_*` اللي بتظهر بالقائمة عملها Coolify: لا تغيّرها.
+- **مع كل نشر:** الجداول بتتحدّث، والعملات والخزينتين بيتعملوا إذا مش موجودين، وحساب المدير بيتعمل من `APP_USERNAME` و`APP_PASSWORD`.
+- **البيانات:** بالـ volume المسمّى `db-data`، وبتضل بعد كل تحديث. حذف المورد مع الـ volumes بيحذفها.
+- **نسي المدير كلمة مروره؟** حط قيمة جديدة بـ `APP_PASSWORD` وأعد النشر، فبتصير هي كلمة مروره.
+  كلمة مرور غيّرها المدير من الموقع ما بتتغيّر بإعادة النشر طالما `APP_PASSWORD` ما تغيّرت.
+- **اسم حساب المدير:** هو اللي بتكتبه بـ `APP_USERNAME`، وبيتغيّر بتغييره وإعادة النشر.
+- **عملية واحدة:** الموقع بيشتغل بـ waitress (8 threads). فحص الجاهزية على `/health`.
 
-- **الصورة:** مبنية على `python:3.12-slim-trixie`، ومثبّت فيها Pango و HarfBuzz.
-- **Gunicorn:** 2 workers و 4 threads.
-- **عند كل تشغيل يتنفذ بالترتيب:**
-
-```
-flask db upgrade  →  flask setup --no-admin  →  gunicorn
-```
+**قيم اختيارية لمن يشغّله بطريقة ثانية:** `DATABASE_URL`، `SECRET_KEY`، `PORT`، `HOST`، `THREADS`، `TRUST_PROXY=0` إذا ما في proxy،
+`SESSION_COOKIE_SECURE=true` لإجبار الكوكي على HTTPS (بيصير لحاله لما ينفتح الموقع بـ HTTPS)، `ALLOWED_HOSTS`.
 
 ### Render
 
-ملف `render.yaml` يعمل خدمة الويب (Docker) وقاعدة PostgreSQL 16:
-1. ارفع المشروع لـ GitHub.
-2. من Render: New ← Blueprint ← اختر المستودع.
-3. بعد أول نشر، افتح Shell من لوحة الخدمة وأنشئ المدير الأول: `flask create-admin`.
-
-- **`SECRET_KEY`** يتولّد تلقائياً، و**`DATABASE_URL`** يُربط بالقاعدة. الصيغة `postgres://` تتحوّل تلقائياً.
-- **ProxyFix** مفعّل لأن التطبيق يعمل خلف بروكسي Render.
-- **لا يحتاج النظام قرصاً دائماً** (Persistent Disk) لأنه لا يخزّن ملفات مرفوعة. كل البيانات في PostgreSQL.
+ملف `render.yaml` بيعمل خدمة الويب (Docker) وقاعدة PostgreSQL 16. من Render: New ← Blueprint ← اختر المستودع،
+واكتب `APP_USERNAME` و`APP_PASSWORD` لما يطلبهم.
 
 ## هيكل المشروع
 
 ```
+serve.py             التشغيل: يحدّث قاعدة البيانات ثم يشغّل الخادم
+run.bat              تشغيل على ويندوز بضغطتين
+Dockerfile           صورة الموقع
+docker-compose.yaml  الموقع وقاعدة البيانات معاً، لـ Coolify
 app/
   __init__.py        create_app، الفلاتر، الترويسات، معالجة الأخطاء
   config.py          الإعدادات (من .env)
@@ -188,6 +184,7 @@ app/
   ledger.py          حساب الأرصدة (SUM CASE)، الرقم الإشاري
   utils.py           الأرقام، التوقيت، الصلاحيات، سجل العمليات، واتساب
   pdf.py             WeasyPrint + البديل HTML + الروابط الموقّعة
+  bootstrap.py       العملات والخزائن الأساسية وحساب المدير من APP_USERNAME/APP_PASSWORD
   cli.py             setup, create-admin, seed-demo
   routes/            auth, main, operations, reports, settings, audit_log
   templates/         Jinja (+ pdf/ لقوالب الـ PDF، partials/ لأجزاء HTMX)

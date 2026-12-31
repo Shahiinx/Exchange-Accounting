@@ -1,9 +1,10 @@
+import pytest
 import time
 from decimal import Decimal
 
 from app.extensions import db
 from app.ledger import client_balances, vault_balances
-from app.models import AuditLog, Operation
+from app.models import AuditLog, Operation, User
 from app.pdf import make_share_token
 
 
@@ -347,3 +348,59 @@ def test_migrations_with_linked_data_and_resume_after_failure(tmp_path):
 def sa_tables(db):
     from sqlalchemy import inspect
     return inspect(db.engine).get_table_names()
+
+
+def test_healthz_is_public(app):
+    r = app.test_client().get('/healthz')
+    assert r.status_code == 200 and r.get_json()['status'] == 'ok'
+
+
+# ─── التنصيب: حساب المدير من APP_USERNAME / APP_PASSWORD ───────────────────────
+
+def test_setup_account_creates_and_keeps_changed_password(app):
+    from app.bootstrap import apply_setup_account
+    with app.app_context():
+        u = apply_setup_account('owner', 'first-pass-1')
+        assert u.username == 'owner' and u.is_admin and u.check_password('first-pass-1')
+        # المدير غيّر كلمة مروره من الموقع → إعادة التشغيل بنفس APP_PASSWORD ما بتغيّرها
+        u.set_password('changed-by-hand')
+        db.session.commit()
+        u = apply_setup_account('owner', 'first-pass-1')
+        assert u.check_password('changed-by-hand')
+        # قيمة جديدة لـ APP_PASSWORD (نسيان كلمة المرور) → بتصير هي كلمة المرور
+        u = apply_setup_account('owner', 'new-pass-22')
+        assert u.check_password('new-pass-22')
+        # تغيير APP_USERNAME بيغيّر اسم نفس الحساب، ما بيعمل حساب ثاني
+        u2 = apply_setup_account('chief', 'new-pass-22')
+        assert u2.id == u.id and u2.username == 'chief'
+
+
+def test_setup_account_name_taken_by_employee(app):
+    from app.bootstrap import apply_setup_account
+    from app.config import ConfigError
+    with app.app_context():
+        apply_setup_account('owner', 'first-pass-1')
+        with pytest.raises(ConfigError):
+            apply_setup_account('teller', 'first-pass-1')
+
+
+def test_first_run_setup_page(app):
+    c = app.test_client()
+    with app.app_context():
+        Operation.query.delete()
+        AuditLog.query.delete()
+        User.query.delete()
+        db.session.commit()
+    assert c.get('/login').headers['Location'].endswith('/setup')
+    r = c.post('/setup', data={'username': 'me', 'password': 'short', 'password2': 'short'})
+    assert r.status_code == 422
+    r = c.post('/setup', data={'username': 'me', 'full_name': 'أنا', 'password': 'good-pass-1', 'password2': 'good-pass-1'})
+    assert r.status_code == 302
+    assert c.get('/').status_code == 200
+    # بعد ما صار في مستخدم، صفحة الإعداد بتسكّر
+    assert app.test_client().get('/setup').status_code == 302
+
+
+def test_health_endpoint(app):
+    r = app.test_client().get('/health')
+    assert r.status_code == 200 and r.get_json()['status'] == 'ok'

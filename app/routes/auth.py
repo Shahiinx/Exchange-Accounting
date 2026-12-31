@@ -4,16 +4,47 @@ from sqlalchemy import func
 
 from ..extensions import db
 from ..models import User
-from ..security import login_blocked, record_login, safe_next
+from ..security import login_blocked, password_problem, record_login, safe_next
 from ..utils import audit
 
 bp = Blueprint('auth', __name__)
+
+
+@bp.route('/setup', methods=['GET', 'POST'])
+def setup():
+    """أول تشغيل على الكمبيوتر (بدون APP_PASSWORD): إنشاء حساب المدير. بتشتغل بس إذا ما في ولا مستخدم."""
+    if User.query.first():
+        return redirect(url_for('auth.login'))
+    form = request.form
+    if request.method == 'POST':
+        username = (form.get('username') or '').strip()[:80]
+        password = form.get('password') or ''
+        problem = ('اكتب اسم المستخدم' if not username else password_problem(password, username)
+                   or ('تأكيد كلمة المرور مو مطابق' if password != form.get('password2') else None))
+        if problem:
+            flash(problem, 'error')
+            return render_template('auth/setup.html', username=username, full_name=form.get('full_name', '')), 422
+        from ..bootstrap import ensure_defaults
+        user = User(username=username, full_name=(form.get('full_name') or '').strip()[:200] or 'المدير العام',
+                    role=User.ROLE_ADMIN)
+        user.set_password(password)
+        db.session.add(user)
+        db.session.commit()
+        ensure_defaults()
+        session.clear()
+        login_user(user)
+        audit('create', 'user', user.id, f'إنشاء حساب المدير {username}', user=user)
+        db.session.commit()
+        return redirect(url_for('main.dashboard'))
+    return render_template('auth/setup.html')
 
 
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('main.dashboard'))
+    if not User.query.first():
+        return redirect(url_for('auth.setup'))
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip()[:80]
         password = request.form.get('password') or ''

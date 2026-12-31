@@ -6,8 +6,13 @@ services:
     runtime: docker
     plan: starter
     region: frankfurt
-    healthCheckPath: /login
+    healthCheckPath: /health
     envVars:
+      # حساب المدير العام — بتكتبهم بلوحة Render
+      - key: APP_USERNAME
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL

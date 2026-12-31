@@ -37,6 +37,9 @@ class User(UserMixin, db.Model):
     # بيزيد عند تغيير كلمة السر أو الدور أو التعطيل
     # → كل الجلسات وكوكيز "تذكرني" القديمة بتبطل فوراً
     session_version = db.Column(db.Integer, nullable=False, default=0, server_default='0')
+    # بصمة APP_PASSWORD اللي انعمل فيها حساب المدير العام — بتمنع إعادة التشغيل من الكتابة فوق
+    # كلمة مرور غيّرها المدير، وبتسمح بتغييرها لما تتغيّر قيمة APP_PASSWORD (نسيان كلمة المرور)
+    setup_hash = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
     @property

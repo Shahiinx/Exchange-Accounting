@@ -1,0 +1,36 @@
+# لـ Coolify (Build Pack: Docker Compose). بتكتب هناك APP_USERNAME و APP_PASSWORD بس.
+# Coolify بيعمل كل قيم SERVICE_* لحاله، مرة وحدة، وبيحفظها بين عمليات النشر.
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      - SERVICE_URL_WEB_5000
+      - APP_USERNAME=${APP_USERNAME:?}
+      - APP_PASSWORD=${APP_PASSWORD:?}
+      - SECRET_KEY=${SERVICE_BASE64_64_SECRETKEY}
+      - DATABASE_URL=postgresql://exchange:${SERVICE_PASSWORD_POSTGRES}@db:5432/exchange
+      - TRUST_PROXY=1
+      - OFFICE_NAME=${OFFICE_NAME:-مكتب الصرافة}
+      - APP_TIMEZONE=${APP_TIMEZONE:-Africa/Tripoli}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=exchange
+      - POSTGRES_DB=exchange
+      - POSTGRES_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "exchange", "-d", "exchange"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db-data:

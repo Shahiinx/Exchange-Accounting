@@ -15,4 +15,4 @@ tzdata>=2024.1
 weasyprint==70.0; sys_platform != "win32"
 # PostgreSQL (الإنتاج) — التطوير المحلي على ويندوز بيستخدم SQLite
 psycopg[binary]==3.2.13; sys_platform != "win32"
-gunicorn==23.0.0; sys_platform != "win32"
+waitress==3.0.2

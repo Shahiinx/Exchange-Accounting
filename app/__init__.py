@@ -6,7 +6,7 @@ from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from .config import BASE_DIR, Config
+from .config import BASE_DIR, Config, ConfigError
 
 ASSET_VERSION = '4'
 
@@ -16,14 +16,20 @@ def create_app(config_class=None):
     app.config.from_object(config_class or Config)
     os.makedirs(app.instance_path, exist_ok=True)
 
-    if not app.config['SECRET_KEY']:
-        if app.config['DEBUG']:
-            app.config['SECRET_KEY'] = 'dev-only-insecure-key'
-        else:
-            raise RuntimeError('SECRET_KEY غير محدد — أضفه لملف .env')
+    check_config(app)
 
-    # خلف nginx / Render: IP العميل الحقيقي والبروتوكول من الهيدرز
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    # خلف Coolify / nginx: IP العميل الحقيقي والبروتوكول من الهيدرز
+    if app.config['TRUST_PROXY']:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+
+    # كوكي الجلسة بتصير Secure وحدها لما ينفتح الموقع بـ HTTPS
+    from flask.sessions import SecureCookieSessionInterface
+
+    class AutoSecureSession(SecureCookieSessionInterface):
+        def get_cookie_secure(self, app):
+            return bool(app.config['SESSION_COOKIE_SECURE'] or request.is_secure)
+
+    app.session_interface = AutoSecureSession()
 
     from .extensions import csrf, db, login_manager, migrate
 
@@ -64,6 +70,32 @@ def create_app(config_class=None):
     app.after_request(security.security_headers)
 
     return app
+
+
+def check_config(app):
+    """على السيرفر: المتغيرات الناقصة بتوقف التشغيل برسالة واضحة.
+    على الكمبيوتر: المفتاح السري بيتعمل مرة وحدة وبينحفظ بمجلد instance."""
+    from .config import DATABASE_URL_HELP
+    cfg = app.config
+    if cfg.get('TESTING'):
+        return
+    if cfg['PRODUCTION']:
+        if not cfg['SECRET_KEY']:
+            raise ConfigError('المتغير SECRET_KEY مطلوب على السيرفر.')
+        if cfg['APP_PASSWORD'] and len(cfg['APP_PASSWORD']) < 8:
+            raise ConfigError('المتغير APP_PASSWORD قصير: 8 أحرف أو أكثر.')
+        if not os.environ.get('DATABASE_URL', '').strip():
+            raise ConfigError(f'المتغير DATABASE_URL فارغ. {DATABASE_URL_HELP}')
+    elif not cfg['SECRET_KEY']:
+        import secrets
+        path = os.path.join(app.instance_path, 'secret_key')
+        if not os.path.exists(path):
+            with open(path, 'w', encoding='ascii') as f:
+                f.write(secrets.token_hex(32))
+        with open(path, encoding='ascii') as f:
+            cfg['SECRET_KEY'] = f.read().strip()
+    if len(cfg['APP_USERNAME']) > 80:
+        raise ConfigError('المتغير APP_USERNAME طويل: 80 حرف على الأكثر.')
 
 
 def register_template_helpers(app):

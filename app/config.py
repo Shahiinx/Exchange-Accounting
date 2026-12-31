@@ -26,9 +26,24 @@ def _database_url():
     return url
 
 
+class ConfigError(RuntimeError):
+    """شي ناقص بمتغيرات البيئة — الرسالة بتذكر اسم المتغير بدون قيمته."""
+
+
+DATABASE_URL_HELP = 'الشكل الصحيح: postgresql://USER:PASSWORD@HOST:5432/DATABASE'
+
+
 class Config:
     DEBUG = _bool('FLASK_DEBUG', False)
     SECRET_KEY = os.environ.get('SECRET_KEY', '')
+
+    # على السيرفر (Docker) APP_ENV=production: المتغيرات المطلوبة بتنفحص عند التشغيل
+    PRODUCTION = os.environ.get('APP_ENV', '').strip().lower() == 'production'
+    # حساب المدير العام: بيتعمل (أو بتتحدّث كلمة مروره) عند كل تشغيل — شوف app/bootstrap.py
+    APP_USERNAME = os.environ.get('APP_USERNAME', '').strip()
+    APP_PASSWORD = os.environ.get('APP_PASSWORD', '')
+    # خلف proxy (Coolify/nginx/PythonAnywhere): IP العميل والبروتوكول من الهيدرز. للإيقاف: TRUST_PROXY=0
+    TRUST_PROXY = _bool('TRUST_PROXY', True)
 
     SQLALCHEMY_DATABASE_URI = _database_url()
     SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True}
@@ -70,6 +85,9 @@ class Config:
 
 class TestConfig(Config):
     TESTING = True
+    PRODUCTION = False
+    APP_USERNAME = ''
+    APP_PASSWORD = ''
     SECRET_KEY = 'test-secret'
     SQLALCHEMY_DATABASE_URI = os.environ.get('TEST_DATABASE_URL', 'sqlite://').replace(
         'postgresql://', 'postgresql+psycopg://')
